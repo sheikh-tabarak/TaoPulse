@@ -1,0 +1,962 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TaoPulse · TAO/USDT Live Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #131822;
+      --panel-2: #19202e;
+      --border: #252e40;
+      --text: #e6ebf5;
+      --muted: #8b95a9;
+      --green: #16c784;
+      --red: #ea3943;
+      --amber: #f59e0b;
+      --blue: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .wrap { max-width: 1380px; margin: 0 auto; padding: 14px 16px 28px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      margin-bottom: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .pair { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
+    .price { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600;
+      padding: 3px 8px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); display: inline-block; }
+    .dot.ok { background: var(--green); }
+    .dot.warn { background: var(--amber); }
+    .up { color: var(--green); }
+    .down { color: var(--red); }
+    .warn { color: var(--amber); }
+    .muted { color: var(--muted); }
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    button, select, input {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 10px; font-size: 12px; cursor: pointer;
+    }
+    input { cursor: text; }
+    button:hover, select:hover { border-color: var(--blue); }
+    button.active { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
+    }
+    .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); margin-bottom: 4px; }
+    .kpi-val { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .imb-bar { height: 6px; background: var(--red); border-radius: 4px; overflow: hidden; margin-top: 6px; }
+    .imb-bar > div { height: 100%; background: var(--green); transition: width 0.25s; }
+
+    .grid-main { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 12px; margin-bottom: 12px; }
+    .grid-bot { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr); gap: 12px; }
+    @media (max-width: 980px) { .grid-main, .grid-bot { grid-template-columns: 1fr; } }
+
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 10px; flex-wrap: wrap;
+    }
+    .card-title { font-size: 13px; font-weight: 700; letter-spacing: 0.2px; }
+    .tf-group { display: flex; gap: 4px; }
+    canvas { width: 100%; height: 320px; display: block; border-radius: 6px; background: #0d121b; }
+    .chart-meta { font-size: 11px; color: var(--muted); margin-top: 6px; min-height: 16px; font-variant-numeric: tabular-nums; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: 6px 6px; border-bottom: 1px solid #1e2636; vertical-align: top; }
+    th { font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--muted); font-weight: 600; }
+    tr:last-child td { border-bottom: none; }
+    .scroll { max-height: 290px; overflow-y: auto; }
+    .pill {
+      display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700;
+      background: var(--panel-2); border: 1px solid var(--border);
+    }
+    .pill.BULLISH { color: var(--green); border-color: rgba(22,199,132,0.35); }
+    .pill.BEARISH { color: var(--red); border-color: rgba(234,57,67,0.35); }
+    .pill.MIXED { color: var(--amber); border-color: rgba(245,158,11,0.35); }
+
+    .add-event { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+    .add-event input[name="event_title"] { flex: 1; min-width: 160px; }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .meter { background: var(--panel-2); border-radius: 6px; padding: 8px 10px; font-size: 12px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <span class="pair" style="color:var(--blue);letter-spacing:0.4px;">TaoPulse</span>
+      <span class="pair">TAO / USDT</span>
+      <span class="price" id="livePrice">$--</span>
+      <span class="badge" id="chg24">--</span>
+      <span class="badge"><span class="dot" id="wsSpotDot"></span> Spot WS</span>
+      <span class="badge"><span class="dot" id="wsLiqDot"></span> Liq WS</span>
+      <span class="badge" id="accBadge"><span class="dot warn"></span> Binance API: checking</span>
+    </div>
+    <div class="actions">
+      <select id="exportTable">
+        <option value="candles">Candles (TAOUSDT)</option>
+        <option value="book">Order Book Snapshots</option>
+        <option value="derivatives">Funding & OI</option>
+        <option value="liquidations">Liquidations</option>
+        <option value="predictions">Mock Bot Predictions</option>
+        <option value="news">Live News & Sentiment</option>
+        <option value="paper_trades">Paper Trades</option>
+        <option value="events">Historical Events</option>
+        <option value="burns">V508 Burn History</option>
+      </select>
+      <button onclick="exportCsv()">Export CSV</button>
+    </div>
+  </header>
+
+  <section class="kpis">
+    <div class="card">
+      <div class="kpi-label">Spread (Top of Book)</div>
+      <div class="kpi-val" id="kpiSpread">--</div>
+      <div class="kpi-sub" id="kpiBidAsk">Bid -- / Ask --</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Order Book Imbalance (L20)</div>
+      <div class="kpi-val" id="kpiImb">--</div>
+      <div class="imb-bar"><div id="imbFill" style="width:50%"></div></div>
+      <div class="kpi-sub" id="kpiCvd">CVD 1m: --</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Funding & Open Interest</div>
+      <div class="kpi-val" id="kpiFunding">--</div>
+      <div class="kpi-sub" id="kpiOi">OI: --</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Fear & Greed Index</div>
+      <div class="kpi-val" id="kpiFng">--</div>
+      <div class="kpi-sub" id="kpiRatio">TAO/BTC: --</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label">Dataset Saved (SQLite)</div>
+      <div class="kpi-val" id="kpiRows">--</div>
+      <div class="kpi-sub" id="kpiRowsSub">--</div>
+    </div>
+    <div class="card">
+      <div class="kpi-label" style="display:flex;justify-content:space-between;align-items:center;">
+        <span>Binance Account</span>
+        <button onclick="recheckAccount()" style="padding:2px 7px;font-size:10px;">Recheck</button>
+      </div>
+      <div class="kpi-val" id="kpiAcc" style="font-size:14px;">--</div>
+      <div class="kpi-sub" id="kpiAccSub">--</div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:12px;">
+    <div class="card-head">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="card-title" style="font-size:15px;">1-Minute Trade Readiness Predictor &amp; Mock Bot</span>
+        <span class="pill" id="rdBadge">LOADING...</span>
+        <span class="pill" id="rdRegimeBadge" style="color:var(--blue);border-color:rgba(59,130,246,0.4);">REGIME: AUTO</span>
+        <span class="muted" style="font-size:11px;" id="rdSource">Multi-window history loading...</span>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <select id="predRegime" title="Historical window / adaptive regime" onchange="saveMockCfg()">
+          <option value="AUTO">Regime: AUTO</option>
+          <option value="d7">Follow 7d</option>
+          <option value="d30">Follow 30d</option>
+          <option value="d90">Follow 90d</option>
+          <option value="all">Follow All</option>
+        </select>
+        <select id="mockSize" title="Mock trade size (Binance min $5)" onchange="loadState()">
+          <option value="10">$10 / trade</option>
+          <option value="25" selected>$25 / trade</option>
+          <option value="50">$50 / trade</option>
+          <option value="100">$100 / trade</option>
+        </select>
+        <select id="predHorizon" title="Prediction horizon" onchange="saveMockCfg()">
+          <option value="1">1 min</option>
+          <option value="2">2 min</option>
+          <option value="5">5 min</option>
+          <option value="15">15 min</option>
+        </select>
+        <select id="predFee" title="Round-trip fee" onchange="saveMockCfg()">
+          <option value="0.15">0.15% (BNB)</option>
+          <option value="0.20">0.20% (Std)</option>
+        </select>
+        <label class="badge" style="cursor:pointer;"><input type="checkbox" id="autoPredToggle" style="margin:0 4px 0 0;cursor:pointer;" onchange="saveMockCfg()" /> Auto every 1m</label>
+        <button onclick="runPredict()" style="background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700;">Predict Now</button>
+        <button onclick="runPredict('BUY')" style="background:rgba(22,199,132,0.16);border-color:rgba(22,199,132,0.5);color:var(--green);font-weight:700;">Test BUY (1m)</button>
+        <button onclick="runPredict('DOWN')" style="background:rgba(234,57,67,0.16);border-color:rgba(234,57,67,0.5);color:var(--red);font-weight:700;">Test SELL Signal</button>
+        <button onclick="clearPreds()" style="color:var(--muted);">Reset Log</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:minmax(250px,1.2fr) minmax(260px,1.4fr) minmax(280px,1.3fr);gap:12px;align-items:start;">
+      <div style="background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;">
+        <div class="kpi-label" style="display:flex;justify-content:space-between;">
+          <span>Spot Signal (Buy vs Sell %)</span>
+          <span id="rdSpotSig" style="font-weight:700;color:var(--amber);">--</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;">
+          <div>
+            <div class="muted" style="font-size:10px;">BUY PROBABILITY</div>
+            <div style="font-size:26px;font-weight:800;" class="up" id="rdBuyPct">--%</div>
+            <div class="imb-bar" style="background:#263042;margin-top:4px;"><div id="rdBuyBar" style="width:0%;background:var(--green);"></div></div>
+          </div>
+          <div>
+            <div class="muted" style="font-size:10px;">SELL / EXIT PROB.</div>
+            <div style="font-size:26px;font-weight:800;" class="down" id="rdSellPct">--%</div>
+            <div class="imb-bar" style="background:#263042;margin-top:4px;"><div id="rdSellBar" style="width:0%;background:var(--red);"></div></div>
+          </div>
+        </div>
+        <div class="kpi-sub" id="rdSummary" style="margin-top:8px;line-height:1.4;">Evaluating live market vs 12m history...</div>
+      </div>
+
+      <div style="background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;">
+        <div class="kpi-label">Live Factor Breakdown &amp; Historical Match</div>
+        <div id="rdFactors" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;"></div>
+        <div id="rdHistRow" class="kpi-sub" style="margin-top:8px;">--</div>
+      </div>
+
+      <div style="background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;">
+        <div class="kpi-label" style="display:flex;justify-content:space-between;">
+          <span>100-Prediction Challenge</span>
+          <strong id="stCount100" style="color:var(--text);">0 / 100</strong>
+        </div>
+        <div class="imb-bar" style="background:#263042;margin-top:4px;margin-bottom:6px;"><div id="stBar100" style="width:0%;background:var(--blue);"></div></div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px;">
+          <div><div class="muted" style="font-size:10px;">DIR WIN%</div><div style="font-size:16px;font-weight:700;" id="stDirWin">--</div><div class="muted" style="font-size:10px;" id="stDirSub">0/0 calls</div></div>
+          <div><div class="muted" style="font-size:10px;">NET WIN% (FEE)</div><div style="font-size:16px;font-weight:700;" id="stNetWin">--</div><div class="muted" style="font-size:10px;" id="stNetSub">0W / 0L</div></div>
+          <div><div class="muted" style="font-size:10px;">TOTAL NET PnL</div><div style="font-size:16px;font-weight:700;" id="stTotNet">--</div><div class="muted" style="font-size:10px;" id="stSkipSub">Skip ok: 0/0</div></div>
+        </div>
+        <div class="muted" style="font-size:10px;margin-top:6px;" id="stDollarLine">Fee per $25 trade: ~$0.038 (0.15% BNB)</div>
+      </div>
+    </div>
+
+    <div class="scroll" style="max-height:190px;margin-top:10px;">
+      <table>
+        <thead><tr><th>Time (UTC)</th><th>Mode</th><th>Hor.</th><th>Call</th><th>Score</th><th>Entry → Exit</th><th>Raw Move</th><th>Net (Fee)</th><th>Dir / Net Result</th><th>Pattern</th></tr></thead>
+        <tbody id="predBody"><tr><td colspan="10" class="muted">Click <strong>Predict Now</strong>, <strong>Try UP</strong>, <strong>Try DOWN</strong>, or enable <strong>Auto every 1m</strong> to start recording live win/loss history!</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:12px;">
+      <div class="card-head">
+        <span class="card-title">Live Prediction Factor Matrix (<span id="fmCount">19</span> Active Factors → BUY% / SELL%)</span>
+        <span class="muted" style="font-size:11px;font-variant-numeric:tabular-nums;" id="fmFormula">--</span>
+      </div>
+      <div class="scroll" style="max-height:280px;">
+        <table>
+          <thead><tr><th>Category</th><th>Factor</th><th>Live Reading</th><th>Weight</th><th>BUY % Impact</th><th>SELL % Impact</th><th>Signal</th></tr></thead>
+          <tbody id="factorsTableBody"><tr><td colspan="7" class="muted">Computing live factors...</td></tr></tbody>
+        </table>
+      </div>
+  </section>
+
+  <section class="grid-main">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">TAOUSDT Candlestick Chart (Live)</span>
+        <div class="tf-group" id="tfGroup">
+          <button data-tf="1m" class="active">1m</button>
+          <button data-tf="5m">5m</button>
+          <button data-tf="15m">15m</button>
+          <button data-tf="1h">1h</button>
+          <button data-tf="1d">1d</button>
+        </div>
+      </div>
+      <canvas id="chart"></canvas>
+      <div class="chart-meta" id="chartMeta">Hover chart for OHLCV details.</div>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">$1,000 Smart Auto Mock Trader</span>
+          <div style="display:flex;gap:5px;align-items:center;">
+            <label class="badge" style="cursor:pointer;"><input type="checkbox" id="autoToggle" checked style="margin:0 4px 0 0;cursor:pointer;" /> Auto</label>
+            <button onclick="resetPaper()" style="padding:2px 6px;font-size:10px;color:var(--muted);">Reset $1K</button>
+            <span class="badge" id="paperStatus">WATCHING</span>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;">
+          <div class="kpi-val" id="paperEq">$1,000.00</div>
+          <div id="paperUnreal" class="kpi-sub">--</div>
+        </div>
+        <div class="kpi-sub" id="paperSub">Fee 0.15% RT (BNB) · Hold 15m</div>
+        <div class="meter">
+          <div id="paperDecision" style="font-size:11px;margin-bottom:4px;color:var(--amber);">Waiting for high-probability setup...</div>
+          <div>TAO 1m: <strong id="sigTao1m">--</strong> <span class="muted" id="sigTaoTrig">(≤ -1.20%)</span> · BTC 1m: <strong id="sigBtc1m">--</strong> <span class="muted" id="sigBtcTrig">(≤ -0.50%)</span></div>
+          <div class="muted" style="font-size:10px;margin-top:3px;">Verified winner: Uncapped Trail +0.50%/0.20% · SL -0.80% · Falling-Knife Gate (3m) · Stop -$30/day</div>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:8px;">
+          <button onclick="paperBuy()" id="btnPaperBuy" style="flex:1;background:rgba(22,199,132,0.16);border-color:rgba(22,199,132,0.5);color:var(--green);font-weight:700;">Paper Buy ($25)</button>
+          <button onclick="paperClose()" style="flex:1;background:rgba(234,57,67,0.16);border-color:rgba(234,57,67,0.5);color:var(--red);font-weight:700;">Close Position</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px;font-size:10px;" class="muted">
+          <label>TAO%<input id="cfgFlush" type="number" step="0.1" value="-1.2" style="width:100%;padding:3px 5px;font-size:11px;" /></label>
+          <label>TP%<input id="cfgTp" type="number" step="0.05" value="0" title="0 = uncapped trailing stop" style="width:100%;padding:3px 5px;font-size:11px;" /></label>
+          <label>SL%<input id="cfgSl" type="number" step="0.1" value="0.8" style="width:100%;padding:3px 5px;font-size:11px;" /></label>
+          <label>Hold(m)<input id="cfgHold" type="number" step="1" value="15" style="width:100%;padding:3px 5px;font-size:11px;" /></label>
+        </div>
+        <div style="margin-top:5px;text-align:right;">
+          <button onclick="savePaperCfg()" style="padding:3px 8px;font-size:11px;">Apply Rules</button>
+        </div>
+        <div class="scroll" style="max-height:110px; margin-top:8px;">
+          <table>
+            <thead><tr><th>Trigger</th><th>Entry</th><th>Net%</th><th>Status</th></tr></thead>
+            <tbody id="paperBody"><tr><td colspan="4" class="muted">No paper trades yet — waiting for panic flush.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Crypto & AI Sector Peers (24h)</span>
+        </div>
+        <table>
+          <thead><tr><th>Pair</th><th>Price</th><th>24h</th><th>Vol</th></tr></thead>
+          <tbody id="peersBody"><tr><td colspan="4" class="muted">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid-bot">
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Historical & Live Market Events (<span id="evCount">0</span>)</span>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Date</th><th>Category</th><th>Event</th><th>Dir</th><th>Move</th></tr></thead>
+          <tbody id="eventsBody"></tbody>
+        </table>
+      </div>
+      <form class="add-event" id="eventForm">
+        <input name="date_utc" type="date" style="width:128px;" />
+        <select name="category">
+          <option value="NOTE">NOTE</option>
+          <option value="UPGRADE">UPGRADE</option>
+          <option value="SUBNET">SUBNET</option>
+          <option value="INSTITUTIONAL">INSTITUTIONAL</option>
+          <option value="MACRO_AI">MACRO_AI</option>
+          <option value="SECURITY">SECURITY</option>
+        </select>
+        <input name="event_title" placeholder="Log a new TAO event / news..." required />
+        <select name="estimated_direction">
+          <option value="MIXED">MIXED</option>
+          <option value="BULLISH">BULLISH</option>
+          <option value="BEARISH">BEARISH</option>
+        </select>
+        <button type="submit">Save Event</button>
+      </form>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Live Forced Liquidations (!forceOrder)</span>
+        </div>
+        <div class="scroll" style="max-height:150px;">
+          <table>
+            <thead><tr><th>Time</th><th>Pair</th><th>Side</th><th>USD</th></tr></thead>
+            <tbody id="liqBody"><tr><td colspan="4" class="muted">Listening for liquidations...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">V508 Daily Burn Tracker (TAO)</span>
+        </div>
+        <div class="scroll" style="max-height:165px;">
+          <table>
+            <thead><tr><th>Date</th><th>Gross</th><th>Burned</th><th>Net</th></tr></thead>
+            <tbody id="burnBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:12px;">
+    <div class="card-head">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="card-title">Live News &amp; Headline Sentiment Feed</span>
+        <span class="pill" id="newsSumBadge">--</span>
+      </div>
+      <button onclick="refreshNewsNow()" style="padding:4px 9px;font-size:11px;">Refresh News</button>
+    </div>
+    <div class="scroll" style="max-height:240px;">
+      <table>
+        <thead><tr><th>Published</th><th>Source</th><th>Scope</th><th>Headline</th><th>Sentiment</th><th>Keywords</th></tr></thead>
+        <tbody id="newsBody"><tr><td colspan="6" class="muted">Fetching Google News (TAO), Cointelegraph, Decrypt &amp; Bittensor Blog...</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+let currentTf = '1m';
+let candles = [];
+let hoverIdx = -1;
+
+const $ = id => document.getElementById(id);
+const fmtNum = (n, d = 2) => Number.isFinite(Number(n)) ? Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '--';
+const fmtCompact = n => {
+  if (!Number.isFinite(Number(n))) return '--';
+  n = Number(n);
+  if (Math.abs(n) >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
+  if (Math.abs(n) >= 1e6) return '$' + (n / 1e6).toFixed(2) + 'M';
+  if (Math.abs(n) >= 1e3) return '$' + (n / 1e3).toFixed(1) + 'K';
+  return '$' + n.toFixed(0);
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+function applyLive(live, counts) {
+  if (!live) return;
+  if (live.taoPrice > 0) $('livePrice').textContent = '$' + fmtNum(live.taoPrice, 2);
+
+  const taoPeer = (live.peers || []).find(p => p.symbol === 'TAOUSDT');
+  if (taoPeer) {
+    const cls = taoPeer.change24hPct >= 0 ? 'up' : 'down';
+    $('chg24').innerHTML = `<span class="${cls}">${taoPeer.change24hPct >= 0 ? '+' : ''}${taoPeer.change24hPct.toFixed(2)}% (24h)</span>`;
+  }
+
+  $('wsSpotDot').className = 'dot ' + (live.spotWsConnected ? 'ok' : '');
+  $('wsLiqDot').className = 'dot ' + (live.liqWsConnected ? 'ok' : '');
+
+  if (live.bid > 0) {
+    $('kpiSpread').textContent = `${live.spreadPct.toFixed(3)}%`;
+    $('kpiBidAsk').textContent = `Bid $${fmtNum(live.bid, 2)} / Ask $${fmtNum(live.ask, 2)} ($${live.spreadAbs.toFixed(2)})`;
+  }
+
+  const imbPct = Math.round(((live.imbalance20 + 1) / 2) * 100);
+  $('kpiImb').innerHTML = `<span class="${live.imbalance20 >= 0 ? 'up' : 'down'}">${live.imbalance20 >= 0 ? '+' : ''}${(live.imbalance20 * 100).toFixed(1)}%</span>`;
+  $('imbFill').style.width = `${Math.max(5, Math.min(95, imbPct))}%`;
+  const tbr = Number.isFinite(live.takerBuyPct1m) ? live.takerBuyPct1m.toFixed(1) : '50.0';
+  $('kpiCvd').textContent = `CVD 1m: ${live.cvd1m >= 0 ? '+' : ''}${live.cvd1m.toFixed(1)} · TB ${tbr}%`;
+
+  if (live.derivatives) {
+    const fr = live.derivatives.funding_rate * 100;
+    $('kpiFunding').innerHTML = `<span class="${fr > 0.02 ? 'warn' : (fr < 0 ? 'up' : '')}">${fr >= 0 ? '+' : ''}${fr.toFixed(4)}%</span>`;
+    $('kpiOi').textContent = `OI: ${fmtNum(live.derivatives.open_interest, 0)} TAO (${fmtCompact(live.derivatives.open_interest_usdt)})`;
+  }
+
+  if (live.sentiment) {
+    $('kpiFng').textContent = `${live.sentiment.value} · ${live.sentiment.label}`;
+  }
+  if (live.taoBtcRatio > 0) {
+    $('kpiRatio').textContent = `TAO/BTC: ${live.taoBtcRatio.toFixed(6)}`;
+  }
+
+  if (counts) {
+    const total = counts.candles_all + counts.book_snapshots + counts.derivatives_snapshots + counts.liquidations + counts.market_events;
+    $('kpiRows').textContent = total.toLocaleString();
+    $('kpiRowsSub').textContent = `${counts.candles_1m} 1m · ${counts.book_snapshots} book · ${counts.liquidations} liq · ${counts.market_events} ev`;
+  }
+
+  const acc = live.account || {};
+  const badgeDot = acc.connected ? (acc.canWithdraw ? 'warn' : 'ok') : 'warn';
+  $('accBadge').innerHTML = `<span class="dot ${badgeDot}"></span> Binance API: ${acc.connected ? 'Connected' : 'Check .ENV'}`;
+  if (acc.connected && acc.balances) {
+    const summary = acc.balances.slice(0, 3).map(b => `${b.asset} ${b.free < 1 ? b.free.toFixed(4) : b.free.toFixed(2)}`).join(' · ') || 'Zero balance';
+    const feeTxt = acc.takerFeePct != null ? ` · Fee ${acc.takerFeePct.toFixed(3)}%` : '';
+    const ordTxt = acc.openOrdersCount != null ? ` · Open: ${acc.openOrdersCount}` : '';
+    $('kpiAcc').textContent = summary;
+    $('kpiAccSub').textContent = acc.canWithdraw ? 'WARNING: Disable withdrawals!' : `Spot: ${acc.canTrade ? 'ON' : 'OFF'} · Withdraw: OFF${feeTxt}${ordTxt}`;
+  } else {
+    $('kpiAcc').textContent = 'Not Connected';
+    $('kpiAccSub').textContent = acc.message || 'Check BINANCE_API_KEY / SECRET in .ENV';
+  }
+
+  // Paper trader status
+  if (live.paper) {
+    const p = live.paper;
+    $('paperEq').innerHTML = `<span class="${p.realizedPnlUsdt >= 0 ? 'up' : 'down'}">$${fmtNum(p.equityUsdt, 2)}</span>`;
+    $('paperUnreal').innerHTML = p.openPositionId && p.openEntryPrice
+      ? (() => {
+          const be = p.openEntryPrice * (1 + p.feeRtPct / 100);
+          const tp = p.tpPct > 0 ? `$${(p.openEntryPrice * (1 + p.tpPct / 100)).toFixed(2)}` : 'Trail';
+          return `<span class="${p.unrealizedPct >= 0 ? 'up' : 'down'}">${p.openQtyTao.toFixed(4)} TAO: ${p.unrealizedPct >= 0 ? '+' : ''}${p.unrealizedPct.toFixed(2)}% ($${p.unrealizedPnlUsdt >= 0 ? '+' : ''}${p.unrealizedPnlUsdt.toFixed(2)})</span> <span class="muted" style="font-size:10px;">Free $${(p.freeUsdt ?? p.equityUsdt).toFixed(2)} · BE $${be.toFixed(2)} · Exit ${tp}</span>`;
+        })()
+      : `Free USDT: $${(p.freeUsdt ?? p.equityUsdt).toFixed(2)} · 0.0000 TAO`;
+    $('paperSub').textContent = `Trades: ${p.tradesCount} (${p.winsCount}W) · Day: ${p.dailyPnlUsdt >= 0 ? '+' : ''}$${p.dailyPnlUsdt.toFixed(2)} · TP ${p.tpPct}% / SL ${p.slPct}% · ${p.holdMinutes}m`;
+    $('paperStatus').textContent = p.halted ? 'HALTED' : (p.openPositionId ? 'IN TAO' : (p.armedKnife?.active ? 'ARMED ⏳' : (p.autoEnabled ? 'AUTO USDT' : 'PAUSED')));
+    if (p.lastDecision) $('paperDecision').textContent = p.lastDecision;
+    $('sigTaoTrig').textContent = `(≤ ${p.flushThresholdPct.toFixed(2)}%)`;
+    $('sigBtcTrig').textContent = `(≤ ${p.btcFlushThresholdPct.toFixed(2)}%)`;
+    if (document.activeElement !== $('autoToggle')) $('autoToggle').checked = Boolean(p.autoEnabled);
+  }
+  const t1 = live.last1mReturnPct || 0;
+  const b1 = live.btc1mReturnPct || 0;
+  $('sigTao1m').innerHTML = `<span class="${t1 >= 0 ? 'up' : 'down'}">${t1 >= 0 ? '+' : ''}${t1.toFixed(3)}%</span>`;
+  $('sigBtc1m').innerHTML = `<span class="${b1 >= 0 ? 'up' : 'down'}">${b1 >= 0 ? '+' : ''}${b1.toFixed(3)}%</span>`;
+
+  // Peers
+  if (live.peers && live.peers.length) {
+    $('peersBody').innerHTML = live.peers.map(p => {
+      const cls = p.change24hPct >= 0 ? 'up' : 'down';
+      const dec = p.price >= 1000 ? 0 : (p.price >= 10 ? 2 : 3);
+      return `<tr>
+        <td><strong>${esc(p.symbol.replace('USDT', ''))}</strong></td>
+        <td>$${fmtNum(p.price, dec)}</td>
+        <td class="${cls}">${p.change24hPct >= 0 ? '+' : ''}${p.change24hPct.toFixed(2)}%</td>
+        <td class="muted">${fmtCompact(p.quoteVolume24h)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Readiness Predictor live panel (Spot BUY% vs SELL% out of 100)
+  if (live.readiness) {
+    const rd = live.readiness;
+    const buyPct = rd.buyPct ?? rd.score;
+    const sellPct = rd.sellPct ?? (100 - buyPct);
+    const inPos = Boolean(live.paper && live.paper.openPositionId);
+    $('rdBuyPct').textContent = `${buyPct}%`;
+    $('rdBuyBar').style.width = `${buyPct}%`;
+    $('rdSellPct').textContent = `${sellPct}%`;
+    $('rdSellBar').style.width = `${sellPct}%`;
+    const sigText = inPos
+      ? (sellPct >= 62 ? 'SELL TAO NOW' : 'HOLD TAO')
+      : (rd.spotSignal || rd.verdict);
+    $('rdSpotSig').textContent = sigText;
+    $('rdSpotSig').style.color = sigText.startsWith('BUY') ? 'var(--green)' : (sigText.startsWith('SELL') ? 'var(--red)' : 'var(--amber)');
+    $('rdBadge').textContent = rd.verdict;
+    $('rdBadge').className = 'pill ' + (rd.call === 'BUY' ? 'BULLISH' : (rd.call === 'DOWN' ? 'BEARISH' : 'MIXED'));
+    if (rd.activeRegime) {
+      const ar = rd.activeRegime;
+      $('rdRegimeBadge').textContent = `USING ${ar.chosenWindow.toUpperCase()} (${ar.mode})`;
+      $('rdRegimeBadge').title = ar.reason;
+      $('rdSource').textContent = `${ar.reason} · ${ar.totalBars.toLocaleString()} bars (${ar.fromDate}→${ar.toDate})`;
+    }
+    $('rdSummary').textContent = rd.summary;
+    $('rdFactors').innerHTML = (rd.factors || []).slice(0, 8).map(f => {
+      const cls = f.signal === 'BULL' ? 'BULLISH' : (f.signal === 'BEAR' ? 'BEARISH' : '');
+      const sign = f.buyImpact > 0 ? `+${f.buyImpact}` : `${f.buyImpact}`;
+      return `<span class="pill ${cls}" title="BUY impact: ${sign}%">${esc(f.name)}: ${esc(f.value)}</span>`;
+    }).join('');
+    if ($('fmCount')) $('fmCount').textContent = (rd.factors || []).length;
+    if ($('fmFormula')) $('fmFormula').textContent = rd.formulaNote || '';
+    if ($('factorsTableBody')) {
+      $('factorsTableBody').innerHTML = (rd.factors || []).map(f => {
+        const bCls = f.buyImpact > 0 ? 'up' : (f.buyImpact < 0 ? 'down' : 'muted');
+        const sCls = f.sellImpact > 0 ? 'down' : (f.sellImpact < 0 ? 'up' : 'muted');
+        const pCls = f.signal === 'BULL' ? 'BULLISH' : (f.signal === 'BEAR' ? 'BEARISH' : '');
+        return `<tr>
+          <td><span class="pill">${esc(f.category)}</span></td>
+          <td><strong>${esc(f.name)}</strong></td>
+          <td style="font-variant-numeric:tabular-nums;">${esc(f.value)}</td>
+          <td class="muted">${f.weightPct}%</td>
+          <td class="${bCls}"><strong>${f.buyImpact > 0 ? '+' : ''}${f.buyImpact.toFixed(1)}%</strong></td>
+          <td class="${sCls}"><strong>${f.sellImpact > 0 ? '+' : ''}${f.sellImpact.toFixed(1)}%</strong></td>
+          <td><span class="pill ${pCls}">${esc(f.signal)}</span></td>
+        </tr>`;
+      }).join('');
+    }
+    if (rd.historicalBucket) {
+      const hb = rd.historicalBucket;
+      $('rdHistRow').innerHTML = `Historical bucket <strong>${esc(hb.label)}</strong> (n=${hb.n.toLocaleString()}) · Next 1m UP ${hb.horizons['1']?.upPct ?? '--'}% · 5m UP ${hb.horizons['5']?.upPct ?? '--'}% · 15m UP ${hb.horizons['15']?.upPct ?? '--'}% (avg ${hb.avgRetPct >= 0 ? '+' : ''}${hb.avgRetPct}% @ ${rd.horizonMin}m)`;
+    }
+  }
+  if (live.mockBot) {
+    if (document.activeElement !== $('predHorizon')) $('predHorizon').value = String(live.mockBot.horizonMin);
+    if (document.activeElement !== $('predFee')) $('predFee').value = live.mockBot.feeRtPct.toFixed(2);
+    if (document.activeElement !== $('predRegime') && live.mockBot.regimeMode) $('predRegime').value = live.mockBot.regimeMode;
+    if (document.activeElement !== $('autoPredToggle')) $('autoPredToggle').checked = Boolean(live.mockBot.auto1mEnabled);
+  }
+
+  // Live candle update on 1m chart
+  if (currentTf === '1m' && live.last1mCandle && candles.length) {
+    const last = candles[candles.length - 1];
+    if (live.last1mCandle.open_time > last.open_time) {
+      candles.push(live.last1mCandle);
+      if (candles.length > 200) candles.shift();
+      drawChart();
+    } else if (live.last1mCandle.open_time === last.open_time) {
+      candles[candles.length - 1] = live.last1mCandle;
+      drawChart();
+    }
+  }
+}
+
+function renderLists(data) {
+  if (data.predictionStats) {
+    const s = data.predictionStats;
+    const sz = Number($('mockSize')?.value || 25);
+    const feePct = Number($('predFee')?.value || 0.15);
+    const estFee = sz * (feePct / 100);
+    const totUsd = sz * (s.totalNetPct / 100);
+    $('btnPaperBuy').textContent = `Paper Buy ($${sz})`;
+    const prog = Math.min(100, s.settled);
+    $('stCount100').textContent = `${s.settled} / 100${s.pending ? ` (+${s.pending} live)` : ''}`;
+    $('stBar100').style.width = `${prog}%`;
+    $('stDirWin').innerHTML = s.dirCalls ? `<span class="${s.dirWinPct >= 50 ? 'up' : 'down'}">${s.dirWinPct}%</span>` : '--';
+    $('stDirSub').textContent = `${s.dirWins}/${s.dirCalls} calls · ${s.pending} live`;
+    $('stNetWin').innerHTML = s.dirCalls ? `<span class="${s.netWinPct >= 50 ? 'up' : 'down'}">${s.netWinPct}%</span>` : '--';
+    $('stNetSub').textContent = `${s.netWins}W / ${s.netLosses}L`;
+    $('stTotNet').innerHTML = s.dirCalls ? `<span class="${s.totalNetPct >= 0 ? 'up' : 'down'}">${s.totalNetPct >= 0 ? '+' : ''}${s.totalNetPct}%</span>` : '--';
+    $('stSkipSub').textContent = `Skip saved: ${s.skipSaved}/${s.skipTotal}`;
+    $('stDollarLine').textContent = `Size $${sz} · Fee ~$${estFee.toFixed(3)}/trade (${feePct.toFixed(2)}%) · Sim PnL: ${totUsd >= 0 ? '+' : ''}$${totUsd.toFixed(3)}`;
+  }
+  if (data.predictions) {
+    const now = Date.now();
+    $('predBody').innerHTML = data.predictions.length ? data.predictions.slice(0, 30).map(p => {
+      const tm = new Date(p.created_ts).toISOString().slice(11, 19);
+      const callCls = p.predicted_dir === 'BUY' ? 'BULLISH' : (p.predicted_dir === 'DOWN' ? 'BEARISH' : 'MIXED');
+      let prices = `$${fmtNum(p.entry_price, 2)} → ...`;
+      let raw = '--', net = '--', resTxt = '';
+      if (p.status === 'PENDING') {
+        const left = Math.max(0, Math.ceil((p.resolve_due_ts - now) / 1000));
+        resTxt = `<span class="pill MIXED">${left}s left</span>`;
+      } else {
+        prices = `$${fmtNum(p.entry_price, 2)} → $${fmtNum(p.exit_price, 2)}`;
+        raw = `<span class="${p.raw_move_pct >= 0 ? 'up' : 'down'}">${p.raw_move_pct >= 0 ? '+' : ''}${Number(p.raw_move_pct).toFixed(3)}%</span>`;
+        net = p.predicted_dir === 'SKIP'
+          ? '<span class="muted">0%</span>'
+          : `<span class="${p.net_pnl_pct >= 0 ? 'up' : 'down'}">${p.net_pnl_pct >= 0 ? '+' : ''}${Number(p.net_pnl_pct).toFixed(3)}%</span>`;
+        const dCls = (p.dir_result === 'WIN' || p.dir_result === 'SKIP_OK') ? 'BULLISH' : 'BEARISH';
+        resTxt = `<span class="pill ${dCls}">${esc(p.dir_result)}</span> <span class="muted" style="font-size:10px;">${esc(p.net_result)}</span>`;
+      }
+      return `<tr>
+        <td class="muted">${tm}</td>
+        <td class="muted">${p.mode === 'AUTO_1M' ? 'AUTO' : 'MAN'}</td>
+        <td>${p.horizon_min}m</td>
+        <td><span class="pill ${callCls}">${esc(p.predicted_dir)}</span></td>
+        <td>${p.readiness_score}</td>
+        <td style="white-space:nowrap;">${prices}</td>
+        <td>${raw}</td>
+        <td>${net}</td>
+        <td style="white-space:nowrap;">${resTxt}</td>
+        <td class="muted">${esc(p.hist_bucket)}</td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="10" class="muted">Click <strong>Predict Now</strong>, <strong>Try UP</strong>, <strong>Try DOWN</strong>, or enable <strong>Auto every 1m</strong> to start recording live win/loss history!</td></tr>';
+  }
+  if (data.news && $('newsBody')) {
+    const ns = data.live?.newsSummary;
+    if (ns) {
+      const cls = ns.shockRisk ? 'BEARISH' : (ns.avgScore >= 0.4 ? 'BULLISH' : (ns.avgScore <= -0.4 ? 'BEARISH' : 'MIXED'));
+      $('newsSumBadge').className = `pill ${cls}`;
+      $('newsSumBadge').textContent = ns.shockRisk
+        ? `SHOCK RISK (${ns.taoCount} TAO / ${ns.avgScore})`
+        : `48h Score ${ns.avgScore >= 0 ? '+' : ''}${ns.avgScore} · ${ns.bull}↑ ${ns.bear}↓ (${ns.taoCount} TAO)`;
+    }
+    $('newsBody').innerHTML = data.news.length ? data.news.map(n => {
+      const tm = new Date(n.published_ts).toISOString().replace('T', ' ').slice(5, 16);
+      const sCls = n.sentiment_label === 'BULLISH' ? 'BULLISH' : (n.sentiment_label === 'BEARISH' ? 'BEARISH' : '');
+      return `<tr>
+        <td class="muted" style="white-space:nowrap;">${tm}</td>
+        <td class="muted" style="white-space:nowrap;">${esc(n.source)}</td>
+        <td><span class="pill">${esc(n.relevance)}</span></td>
+        <td><a href="${esc(n.url)}" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none;border-bottom:1px dotted var(--border);">${esc(n.title)}</a></td>
+        <td><span class="pill ${sCls}">${esc(n.sentiment_label)} (${n.sentiment_score >= 0 ? '+' : ''}${n.sentiment_score})</span></td>
+        <td class="muted" style="font-size:10px;">${esc(n.matched_keywords)}</td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="6" class="muted">No news articles yet.</td></tr>';
+  }
+  if (data.paperTrades) {
+    $('paperBody').innerHTML = data.paperTrades.length ? data.paperTrades.slice(0, 12).map(t => {
+      const net = t.net_pct != null ? `<span class="${t.net_pct >= 0 ? 'up' : 'down'}">${t.net_pct >= 0 ? '+' : ''}${t.net_pct.toFixed(2)}%</span>` : '--';
+      return `<tr><td>${esc(t.trigger_type)}</td><td>$${fmtNum(t.entry_price, 2)}</td><td>${net}</td><td class="muted">${esc(t.status)}</td></tr>`;
+    }).join('') : '<tr><td colspan="4" class="muted">No paper trades yet — waiting for panic flush.</td></tr>';
+  }
+  if (data.liquidations) {
+    $('liqBody').innerHTML = data.liquidations.length ? data.liquidations.slice(0, 15).map(l => {
+      const tm = new Date(l.ts).toISOString().slice(11, 19);
+      const cls = l.side === 'LONG_LIQ' ? 'down' : 'up';
+      return `<tr><td class="muted">${tm}</td><td>${esc(l.symbol.replace('USDT',''))}</td><td class="${cls}">${l.side === 'LONG_LIQ' ? 'LONG' : 'SHORT'}</td><td>${fmtCompact(l.usd_value)}</td></tr>`;
+    }).join('') : '<tr><td colspan="4" class="muted">Listening for liquidations...</td></tr>';
+  }
+  if (data.burns) {
+    $('burnBody').innerHTML = data.burns.map(b =>
+      `<tr><td>${esc(b.date_utc)}</td><td class="muted">${fmtNum(b.gross_tao, 0)}</td><td class="up">-${fmtNum(b.burned_tao, 1)}</td><td>${fmtNum(b.net_tao, 1)}</td></tr>`
+    ).join('');
+  }
+}
+
+async function loadCandles(tf = currentTf) {
+  currentTf = tf;
+  const r = await fetch(`/api/candles?tf=${tf}&limit=140`);
+  const d = await r.json();
+  candles = d.candles || [];
+  drawChart();
+}
+
+async function loadEvents() {
+  const r = await fetch('/api/events?limit=120');
+  const d = await r.json();
+  const evs = d.events || [];
+  $('evCount').textContent = evs.length;
+  $('eventsBody').innerHTML = evs.map(e => {
+    const titleHtml = e.source_url
+      ? `<a href="${esc(e.source_url)}" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none;border-bottom:1px dotted var(--border);">${esc(e.event_title)}</a>`
+      : esc(e.event_title);
+    return `<tr>
+      <td class="muted" style="white-space:nowrap;">${esc(e.date_utc)}</td>
+      <td><span class="pill">${esc(e.category)}</span></td>
+      <td title="${esc(e.summary)}">${titleHtml}</td>
+      <td><span class="pill ${esc(e.estimated_direction)}">${esc(e.estimated_direction)}</span></td>
+      <td class="muted" style="white-space:nowrap;">${esc(e.reported_price_move)}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function loadState() {
+  const r = await fetch('/api/state');
+  const d = await r.json();
+  applyLive(d.live, d.counts);
+  renderLists(d);
+}
+
+function drawChart() {
+  const canvas = $('chart');
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  if (!w || !h) return;
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, w, h);
+
+  if (!candles.length) {
+    ctx.fillStyle = '#8b95a9';
+    ctx.font = '13px sans-serif';
+    ctx.fillText('Loading Binance candles...', 20, 40);
+    return;
+  }
+
+  const padL = 8, padR = 60, padT = 14, padB = 24;
+  const chartW = w - padL - padR;
+  const priceH = (h - padT - padB) * 0.78;
+  const volTop = padT + priceH + 8;
+  const volH = h - padB - volTop;
+
+  let minP = Infinity, maxP = -Infinity, maxV = 0;
+  for (const c of candles) {
+    if (c.low < minP) minP = c.low;
+    if (c.high > maxP) maxP = c.high;
+    if (c.quote_volume > maxV) maxV = c.quote_volume;
+  }
+  const range = Math.max(0.01, maxP - minP);
+  minP -= range * 0.06;
+  maxP += range * 0.06;
+
+  const yOf = p => padT + ((maxP - p) / (maxP - minP)) * priceH;
+  const step = chartW / candles.length;
+  const bodyW = Math.max(1.5, Math.min(9, step * 0.68));
+
+  // Grid lines & price axis
+  ctx.strokeStyle = '#1b2333';
+  ctx.lineWidth = 1;
+  ctx.fillStyle = '#8b95a9';
+  ctx.font = '10px sans-serif';
+  for (let i = 0; i <= 4; i++) {
+    const p = minP + ((maxP - minP) * i) / 4;
+    const y = yOf(p);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillText('$' + p.toFixed(2), w - padR + 6, y + 3);
+  }
+
+  // Candles & Volume
+  for (let i = 0; i < candles.length; i++) {
+    const c = candles[i];
+    const x = padL + i * step + step / 2;
+    const isUp = c.close >= c.open;
+    ctx.strokeStyle = isUp ? '#16c784' : '#ea3943';
+    ctx.fillStyle = isUp ? '#16c784' : '#ea3943';
+
+    ctx.beginPath();
+    ctx.moveTo(x, yOf(c.high));
+    ctx.lineTo(x, yOf(c.low));
+    ctx.stroke();
+
+    const yO = yOf(c.open), yC = yOf(c.close);
+    const top = Math.min(yO, yC);
+    const bh = Math.max(1, Math.abs(yC - yO));
+    ctx.fillRect(x - bodyW / 2, top, bodyW, bh);
+
+    if (maxV > 0) {
+      const vh = (c.quote_volume / maxV) * volH;
+      ctx.globalAlpha = 0.35;
+      ctx.fillRect(x - bodyW / 2, volTop + volH - vh, bodyW, vh);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  // Hover crosshair
+  if (hoverIdx >= 0 && hoverIdx < candles.length) {
+    const c = candles[hoverIdx];
+    const x = padL + hoverIdx * step + step / 2;
+    ctx.strokeStyle = '#3b82f6';
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, h - padB); ctx.stroke();
+    ctx.setLineDash([]);
+    const tm = new Date(c.open_time).toISOString().replace('T', ' ').slice(0, 16);
+    const chg = ((c.close - c.open) / c.open) * 100;
+    const tbr = c.volume > 0 ? (c.taker_buy_base / c.volume) * 100 : 50;
+    $('chartMeta').textContent = `${tm} UTC  |  O $${c.open.toFixed(2)}  H $${c.high.toFixed(2)}  L $${c.low.toFixed(2)}  C $${c.close.toFixed(2)} (${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%)  |  Vol ${fmtCompact(c.quote_volume)}  |  TakerBuy ${tbr.toFixed(1)}%`;
+  }
+}
+
+$('chart').addEventListener('mousemove', e => {
+  if (!candles.length) return;
+  const rect = e.target.getBoundingClientRect();
+  const x = e.clientX - rect.left - 8;
+  const step = (rect.width - 68) / candles.length;
+  hoverIdx = Math.max(0, Math.min(candles.length - 1, Math.floor(x / step)));
+  drawChart();
+});
+$('chart').addEventListener('mouseleave', () => { hoverIdx = -1; drawChart(); });
+window.addEventListener('resize', drawChart);
+
+$('tfGroup').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-tf]');
+  if (!btn) return;
+  document.querySelectorAll('#tfGroup button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  loadCandles(btn.dataset.tf);
+});
+
+$('eventForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const payload = Object.fromEntries(fd.entries());
+  const r = await fetch('/api/events', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (r.ok) {
+    e.target.reset();
+    e.target.date_utc.value = new Date().toISOString().slice(0, 10);
+    await loadEvents();
+  }
+});
+document.querySelector('#eventForm input[name="date_utc"]').value = new Date().toISOString().slice(0, 10);
+
+function exportCsv() {
+  const table = $('exportTable').value;
+  window.location.href = `/api/export?table=${encodeURIComponent(table)}`;
+}
+
+async function recheckAccount() {
+  $('kpiAccSub').textContent = 'Re-reading .ENV & testing Binance...';
+  const r = await fetch('/api/account/recheck', { method: 'POST' });
+  const d = await r.json();
+  if (d.account) await loadState();
+}
+
+async function paperBuy() {
+  const sz = Number($('mockSize')?.value || 25);
+  const r = await fetch('/api/paper/buy', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notionalUsdt: sz }),
+  });
+  const d = await r.json();
+  if (!d.ok) alert(d.error || 'Could not open paper buy');
+  await loadState();
+}
+
+async function paperClose() {
+  const r = await fetch('/api/paper/close', { method: 'POST' });
+  const d = await r.json();
+  if (!d.ok) alert(d.error || 'No open position');
+  await loadState();
+}
+
+async function resetPaper() {
+  if (!confirm('Reset the $1,000 mock wallet and clear paper trade history?')) return;
+  await fetch('/api/paper/reset', { method: 'POST' });
+  await loadState();
+}
+
+async function savePaperCfg() {
+  await fetch('/api/paper/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      autoEnabled: $('autoToggle').checked,
+      flushThresholdPct: Number($('cfgFlush').value),
+      tpPct: Number($('cfgTp').value),
+      slPct: Number($('cfgSl').value),
+      holdMinutes: Number($('cfgHold').value),
+    }),
+  });
+  await loadState();
+}
+$('autoToggle').addEventListener('change', savePaperCfg);
+
+async function runPredict(dir) {
+  const payload = { horizonMin: Number($('predHorizon').value) };
+  if (dir) payload.dir = dir;
+  const r = await fetch('/api/predict', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+  });
+  const d = await r.json();
+  if (!d.ok) alert(d.error || 'Could not record prediction');
+  await loadState();
+}
+
+async function saveMockCfg() {
+  await fetch('/api/predict/config', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      auto1mEnabled: $('autoPredToggle').checked,
+      horizonMin: Number($('predHorizon').value),
+      feeRtPct: Number($('predFee').value),
+      regimeMode: $('predRegime').value,
+    }),
+  });
+  await loadState();
+}
+
+async function refreshNewsNow() {
+  $('newsSumBadge').textContent = 'Refreshing...';
+  await fetch('/api/news/refresh', { method: 'POST' });
+  await loadState();
+}
+
+async function clearPreds() {
+  if (!confirm('Reset all recorded mock predictions?')) return;
+  await fetch('/api/predict/clear', { method: 'POST' });
+  await loadState();
+}
+setInterval(() => {
+  if ($('predBody').innerText.includes('s left')) loadState();
+}, 2000);
+
+// Initial boot + SSE live updates + periodic list refresh
+loadCandles('1m');
+loadEvents();
+loadState();
+setInterval(loadState, 8000);
+
+const sse = new EventSource('/api/stream');
+sse.onmessage = ev => {
+  try {
+    const data = JSON.parse(ev.data);
+    applyLive(data.live, data.counts);
+  } catch {}
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+date_utc,market,low_bar_utc,open,low,close,open_to_low_pct,daily_return_pct,source_url
+2024-07-02,perp,21:00,276.26,236.15,241.65,-14.5189314414,-12.5122189638,https://github.com/binance/binance-public-data/blob/master/README.md
+2024-07-02,spot,20:15,276.2,236,241.9,-14.5546705286,-12.4502352515,https://github.com/binance/binance-public-data/blob/master/README.md
+2024-08-05,perp,06:40,217.54,163.38,228.85,-24.8965707456,5.199043854,https://github.com/binance/binance-public-data/blob/master/README.md
+2024-08-05,spot,06:40,217.7,163.7,229,-24.8047772164,5.14233241506,https://github.com/binance/binance-public-data/blob/master/README.md
+2024-12-09,perp,21:05,713.25,496.67,597.76,-30.3652295829,-16.1862030286,https://github.com/binance/binance-public-data/blob/master/README.md
+2024-12-09,spot,21:05,712.9,385,597.7,-45.9952307477,-16.1593491373,https://github.com/binance/binance-public-data/blob/master/README.md
+2025-02-03,perp,02:05,350.54,234.59,399.02,-33.0775375136,13.8300907172,https://github.com/binance/binance-public-data/blob/master/README.md
+2025-02-03,spot,02:05,350.8,236.1,399.3,-32.6966932725,13.8255416192,https://github.com/binance/binance-public-data/blob/master/README.md
+2025-10-10,perp,21:20,346.93,130.54,290.25,-62.3728129594,-16.3375897155,https://github.com/binance/binance-public-data/blob/master/README.md
+2025-10-10,spot,21:20,347.1,140,290.7,-59.6658023624,-16.2489196197,https://github.com/binance/binance-public-data/blob/master/README.md
+2026-04-10,perp,05:05,304.87,248.68,257.58,-18.4308065733,-15.4838074614,https://github.com/binance/binance-public-data/blob/master/README.md
+2026-04-10,spot,05:05,305.2,248.9,257.7,-18.4469200524,-15.5358898722,https://github.com/binance/binance-public-data/blob/master/README.md
+2026-12-04,perp,23:05,175.72,130.73,143.19,-25.6032324152,-18.5077684822,https://github.com/binance/binance-public-data/blob/master/README.md
+2026-12-04,spot,23:05,175.9,131.4,143.4,-25.298465037,-18.4300341297,https://github.com/binance/binance-public-data/blob/master/README.md

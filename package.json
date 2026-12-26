@@ -1,0 +1,15 @@
+{
+  "name": "taopulse",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "TaoPulse — Bittensor (TAO/USDT) real-time data collector, adaptive predictor, mock trader, and web dashboard",
+  "scripts": {
+    "start": "node src/server.ts",
+    "dev": "node --watch src/server.ts",
+    "import:history": "node src/import_history.mjs"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

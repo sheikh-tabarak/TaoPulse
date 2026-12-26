@@ -1,0 +1,34 @@
+sample,peer,first_return,last_return,n,pearson_r,tao_source,peer_source
+Binance,BTC,2024-04-12,2026-12-25,988,0.644044607961,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+Binance,ETH,2024-04-12,2026-12-25,988,0.659094430839,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+Binance,FET,2024-04-12,2026-12-25,988,0.630919697675,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+Binance,RENDER,2024-07-27,2026-12-25,882,0.715665250017,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+Binance,NEAR,2024-04-12,2026-12-25,988,0.607660223158,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+2024 partial,BTC,2024-04-12,2024-12-31,264,0.627565501664,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+2024 partial,ETH,2024-04-12,2024-12-31,264,0.651295151127,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+2024 partial,FET,2024-04-12,2024-12-31,264,0.645336170048,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+2024 partial,RENDER,2024-07-27,2024-12-31,158,0.70908986816,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+2024 partial,NEAR,2024-04-12,2024-12-31,264,0.63523794961,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+2025,BTC,2025-01-01,2025-12-31,365,0.687863311931,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+2025,ETH,2025-01-01,2025-12-31,365,0.677894383305,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+2025,FET,2025-01-01,2025-12-31,365,0.57871438502,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+2025,RENDER,2025-01-01,2025-12-31,365,0.742295306935,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+2025,NEAR,2025-01-01,2025-12-31,365,0.655478072533,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+2026 partial,BTC,2026-01-01,2026-12-25,359,0.638404567928,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+2026 partial,ETH,2026-01-01,2026-12-25,359,0.647643823923,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+2026 partial,FET,2026-01-01,2026-12-25,359,0.69354518996,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+2026 partial,RENDER,2026-01-01,2026-12-25,359,0.681397241835,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+2026 partial,NEAR,2026-01-01,2026-12-25,359,0.54211161168,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+90 days,BTC,2026-09-27,2026-12-25,90,0.696578480538,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+90 days,ETH,2026-09-27,2026-12-25,90,0.78385404613,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+90 days,FET,2026-09-27,2026-12-25,90,0.763532189966,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+90 days,RENDER,2026-09-27,2026-12-25,90,0.780120344049,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+90 days,NEAR,2026-09-27,2026-12-25,90,0.659199585912,https://github.com/binance/binance-public-data/blob/master/README.md,https://github.com/binance/binance-public-data/blob/master/README.md
+Macro,NVDA,2026-11-30,2026-12-24,19,0.519771286894,https://github.com/binance/binance-public-data/blob/master/README.md,https://stockanalysis.com/stocks/nvda/history/
+Macro,QQQ,2026-11-30,2026-12-24,19,0.509936238943,https://github.com/binance/binance-public-data/blob/master/README.md,https://stockanalysis.com/etf/qqq/history/?p=daily
+Macro,NASDAQ,2026-11-30,2026-12-24,19,0.508431724147,https://github.com/binance/binance-public-data/blob/master/README.md,https://ca.investing.com/indices/nasdaq-composite-historical-data
+Macro,DXY,2026-11-30,2026-12-24,19,-0.0815497972982,https://github.com/binance/binance-public-data/blob/master/README.md,https://www.investing.com/indices/usdollar-historical-data
+Macro ex Dec 4,NVDA,2026-11-30,2026-12-24,18,0.361237240283,https://github.com/binance/binance-public-data/blob/master/README.md,https://stockanalysis.com/stocks/nvda/history/
+Macro ex Dec 4,QQQ,2026-11-30,2026-12-24,18,0.370865673479,https://github.com/binance/binance-public-data/blob/master/README.md,https://stockanalysis.com/etf/qqq/history/?p=daily
+Macro ex Dec 4,NASDAQ,2026-11-30,2026-12-24,18,0.384350658759,https://github.com/binance/binance-public-data/blob/master/README.md,https://ca.investing.com/indices/nasdaq-composite-historical-data
+Macro ex Dec 4,DXY,2026-11-30,2026-12-24,18,-0.4040308807,https://github.com/binance/binance-public-data/blob/master/README.md,https://www.investing.com/indices/usdollar-historical-data

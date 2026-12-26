@@ -1,0 +1,238 @@
+{
+  "exchange": {
+    "timezone": "UTC",
+    "serverTime": 1798296487062,
+    "rateLimits": [
+      {
+        "rateLimitType": "ORDERS",
+        "interval": "SECOND",
+        "intervalNum": 10,
+        "limit": 100
+      },
+      {
+        "rateLimitType": "ORDERS",
+        "interval": "DAY",
+        "intervalNum": 1,
+        "limit": 200000
+      },
+      {
+        "rateLimitType": "RAW_REQUESTS",
+        "interval": "SECOND",
+        "intervalNum": 1,
+        "limit": 50000
+      }
+    ],
+    "exchangeFilters": [],
+    "symbols": [
+      {
+        "symbol": "TAOUSDT",
+        "status": "TRADING",
+        "baseAsset": "TAO",
+        "baseAssetPrecision": 8,
+        "quoteAsset": "USDT",
+        "quotePrecision": 8,
+        "quoteAssetPrecision": 8,
+        "baseCommissionPrecision": 8,
+        "quoteCommissionPrecision": 8,
+        "orderTypes": [
+          "LIMIT",
+          "LIMIT_MAKER",
+          "MARKET",
+          "STOP_LOSS",
+          "STOP_LOSS_LIMIT",
+          "TAKE_PROFIT",
+          "TAKE_PROFIT_LIMIT"
+        ],
+        "icebergAllowed": true,
+        "ocoAllowed": true,
+        "otoAllowed": true,
+        "opoAllowed": true,
+        "quoteOrderQtyMarketAllowed": true,
+        "allowTrailingStop": true,
+        "cancelReplaceAllowed": true,
+        "amendAllowed": true,
+        "pegInstructionsAllowed": true,
+        "marketQuoteNotionalLimitAllowed": false,
+        "limitQuoteNotionalLimitAllowed": false,
+        "isSpotTradingAllowed": true,
+        "isMarginTradingAllowed": true,
+        "filters": [
+          {
+            "filterType": "PRICE_FILTER",
+            "minPrice": "0.10000000",
+            "maxPrice": "100000.00000000",
+            "tickSize": "0.10000000"
+          },
+          {
+            "filterType": "LOT_SIZE",
+            "minQty": "0.00010000",
+            "maxQty": "922327.00000000",
+            "stepSize": "0.00010000"
+          },
+          {
+            "filterType": "ICEBERG_PARTS",
+            "limit": 100
+          },
+          {
+            "filterType": "MARKET_LOT_SIZE",
+            "minQty": "0.00000000",
+            "maxQty": "1323.77212333",
+            "stepSize": "0.00000000"
+          },
+          {
+            "filterType": "TRAILING_DELTA",
+            "minTrailingAboveDelta": 10,
+            "maxTrailingAboveDelta": 2000,
+            "minTrailingBelowDelta": 10,
+            "maxTrailingBelowDelta": 2000
+          },
+          {
+            "filterType": "PERCENT_PRICE_BY_SIDE",
+            "bidMultiplierUp": "1.2",
+            "bidMultiplierDown": "0.5",
+            "askMultiplierUp": "2",
+            "askMultiplierDown": "0.8",
+            "avgPriceMins": 5
+          },
+          {
+            "filterType": "NOTIONAL",
+            "minNotional": "5.00000000",
+            "applyMinToMarket": true,
+            "maxNotional": "9000000.00000000",
+            "applyMaxToMarket": false,
+            "avgPriceMins": 5
+          },
+          {
+            "filterType": "MAX_NUM_ORDERS",
+            "maxNumOrders": 200
+          },
+          {
+            "filterType": "MAX_NUM_ORDER_LISTS",
+            "maxNumOrderLists": 20
+          },
+          {
+            "filterType": "MAX_NUM_ALGO_ORDERS",
+            "maxNumAlgoOrders": 5
+          },
+          {
+            "filterType": "MAX_NUM_ORDER_AMENDS",
+            "maxNumOrderAmends": 10
+          }
+        ],
+        "permissions": [],
+        "permissionSets": [],
+        "defaultSelfTradePreventionMode": "EXPIRE_MAKER",
+        "allowedSelfTradePreventionModes": [
+          "EXPIRE_TAKER",
+          "EXPIRE_MAKER",
+          "EXPIRE_BOTH",
+          "DECREMENT",
+          "TRANSFER"
+        ]
+      }
+    ]
+  },
+  "depth": {
+    "lastUpdateId": 4940475105,
+    "bids": [
+      [
+        "177.80000000",
+        "26.23630000"
+      ],
+      [
+        "177.70000000",
+        "45.25350000"
+      ],
+      [
+        "177.60000000",
+        "84.58840000"
+      ],
+      [
+        "177.50000000",
+        "113.43120000"
+      ],
+      [
+        "177.40000000",
+        "90.54960000"
+      ],
+      [
+        "177.30000000",
+        "61.53260000"
+      ],
+      [
+        "177.20000000",
+        "94.70430000"
+      ],
+      [
+        "177.10000000",
+        "171.33930000"
+      ],
+      [
+        "177.00000000",
+        "85.75040000"
+      ],
+      [
+        "176.90000000",
+        "69.62740000"
+      ]
+    ],
+    "asks": [
+      [
+        "177.90000000",
+        "10.40840000"
+      ],
+      [
+        "178.00000000",
+        "126.75140000"
+      ],
+      [
+        "178.10000000",
+        "66.59520000"
+      ],
+      [
+        "178.20000000",
+        "91.99170000"
+      ],
+      [
+        "178.30000000",
+        "101.48260000"
+      ],
+      [
+        "178.40000000",
+        "48.14150000"
+      ],
+      [
+        "178.50000000",
+        "88.05660000"
+      ],
+      [
+        "178.60000000",
+        "84.04000000"
+      ],
+      [
+        "178.70000000",
+        "77.86510000"
+      ],
+      [
+        "178.80000000",
+        "28.10300000"
+      ]
+    ]
+  },
+  "executionRules": {
+    "symbolRules": [
+      {
+        "symbol": "TAOUSDT",
+        "rules": [
+          {
+            "ruleType": "PRICE_RANGE",
+            "bidLimitMultUp": "1.2500",
+            "bidLimitMultDown": "0.7500",
+            "askLimitMultUp": "1.2500",
+            "askLimitMultDown": "0.7500"
+          }
+        ]
+      }
+    ]
+  }
+}

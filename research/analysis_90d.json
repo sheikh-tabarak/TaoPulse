@@ -1,0 +1,1743 @@
+{
+  "dataset": {
+    "totalAlignedBars": 131040,
+    "fromUTC": "2026-09-01T00:00:00.000Z",
+    "toUTC": "2026-11-30T23:59:00.000Z",
+    "minPrice": 165.4,
+    "maxPrice": 341.3,
+    "avg1mRangePct": 0.1361,
+    "median1mRangePct": 0.1079,
+    "p90_1mRangePct": 0.2658,
+    "p99_1mRangePct": 0.5654,
+    "avg1mQuoteVolUSDT": 17312,
+    "avg1mTrades": 88,
+    "zeroVolBars": 584
+  },
+  "monthlySummary": [
+    {
+      "month": "2026-09",
+      "bars": 43200,
+      "open": 230.3,
+      "close": 300.9,
+      "high": 341.3,
+      "low": 213.4,
+      "buyHoldRetPct": 30.66,
+      "avg1mRangePct": 0.1645,
+      "avg1mVolUSDT": 26062,
+      "avg1mTrades": 133
+    },
+    {
+      "month": "2026-10",
+      "bars": 44640,
+      "open": 301,
+      "close": 237.1,
+      "high": 316.5,
+      "low": 220.2,
+      "buyHoldRetPct": -21.23,
+      "avg1mRangePct": 0.1259,
+      "avg1mVolUSDT": 16794,
+      "avg1mTrades": 80
+    },
+    {
+      "month": "2026-11",
+      "bars": 43200,
+      "open": 236.9,
+      "close": 183.3,
+      "high": 239.9,
+      "low": 165.4,
+      "buyHoldRetPct": -22.63,
+      "avg1mRangePct": 0.1181,
+      "avg1mVolUSDT": 9097,
+      "avg1mTrades": 50
+    }
+  ],
+  "horizonFeasibility": [
+    {
+      "hMin": 1,
+      "avgAbsRetPct": 0.0821,
+      "avgMaxUpPct": 0.0684,
+      "pctUp020": 7.2,
+      "pctUp026": 4,
+      "pctUp040": 1.1,
+      "pctUp060": 0.3,
+      "pctUp100": 0,
+      "pctDn026": 3.9
+    },
+    {
+      "hMin": 2,
+      "avgAbsRetPct": 0.1216,
+      "avgMaxUpPct": 0.1072,
+      "pctUp020": 15.9,
+      "pctUp026": 9.8,
+      "pctUp040": 3.2,
+      "pctUp060": 1,
+      "pctUp100": 0.1,
+      "pctDn026": 9.5
+    },
+    {
+      "hMin": 3,
+      "avgAbsRetPct": 0.1509,
+      "avgMaxUpPct": 0.1367,
+      "pctUp020": 23.2,
+      "pctUp026": 15.3,
+      "pctUp040": 5.8,
+      "pctUp060": 1.9,
+      "pctUp100": 0.3,
+      "pctDn026": 15
+    },
+    {
+      "hMin": 5,
+      "avgAbsRetPct": 0.1962,
+      "avgMaxUpPct": 0.1834,
+      "pctUp020": 33.5,
+      "pctUp026": 24.3,
+      "pctUp040": 11,
+      "pctUp060": 4.2,
+      "pctUp100": 0.8,
+      "pctDn026": 24.1
+    },
+    {
+      "hMin": 10,
+      "avgAbsRetPct": 0.2778,
+      "avgMaxUpPct": 0.2686,
+      "pctUp020": 48.3,
+      "pctUp026": 38.6,
+      "pctUp040": 21.8,
+      "pctUp060": 10.2,
+      "pctUp100": 2.6,
+      "pctDn026": 38.7
+    },
+    {
+      "hMin": 15,
+      "avgAbsRetPct": 0.341,
+      "avgMaxUpPct": 0.334,
+      "pctUp020": 56.3,
+      "pctUp026": 47.2,
+      "pctUp040": 29.9,
+      "pctUp060": 15.6,
+      "pctUp100": 4.8,
+      "pctDn026": 47.5
+    },
+    {
+      "hMin": 30,
+      "avgAbsRetPct": 0.4771,
+      "avgMaxUpPct": 0.4798,
+      "pctUp020": 68.3,
+      "pctUp026": 60.5,
+      "pctUp040": 44.4,
+      "pctUp060": 27.7,
+      "pctUp100": 11.4,
+      "pctDn026": 61.3
+    },
+    {
+      "hMin": 60,
+      "avgAbsRetPct": 0.6735,
+      "avgMaxUpPct": 0.6842,
+      "pctUp020": 77.2,
+      "pctUp026": 71.4,
+      "pctUp040": 57.9,
+      "pctUp060": 41.9,
+      "pctUp100": 21.9,
+      "pctDn026": 72.4
+    }
+  ],
+  "top6HoursUTC": [
+    {
+      "hourUTC": 15,
+      "avg1mRangePct": 0.2016,
+      "avg1mVolUSDT": 29424,
+      "avg1mTrades": 144
+    },
+    {
+      "hourUTC": 14,
+      "avg1mRangePct": 0.1992,
+      "avg1mVolUSDT": 27835,
+      "avg1mTrades": 139
+    },
+    {
+      "hourUTC": 16,
+      "avg1mRangePct": 0.1713,
+      "avg1mVolUSDT": 22270,
+      "avg1mTrades": 110
+    },
+    {
+      "hourUTC": 13,
+      "avg1mRangePct": 0.167,
+      "avg1mVolUSDT": 22388,
+      "avg1mTrades": 110
+    },
+    {
+      "hourUTC": 17,
+      "avg1mRangePct": 0.1505,
+      "avg1mVolUSDT": 17907,
+      "avg1mTrades": 89
+    },
+    {
+      "hourUTC": 12,
+      "avg1mRangePct": 0.1453,
+      "avg1mVolUSDT": 22328,
+      "avg1mTrades": 104
+    }
+  ],
+  "bottom6HoursUTC": [
+    {
+      "hourUTC": 7,
+      "avg1mRangePct": 0.1166,
+      "avg1mVolUSDT": 14506,
+      "avg1mTrades": 69
+    },
+    {
+      "hourUTC": 6,
+      "avg1mRangePct": 0.1155,
+      "avg1mVolUSDT": 12909,
+      "avg1mTrades": 63
+    },
+    {
+      "hourUTC": 4,
+      "avg1mRangePct": 0.1153,
+      "avg1mVolUSDT": 14000,
+      "avg1mTrades": 68
+    },
+    {
+      "hourUTC": 23,
+      "avg1mRangePct": 0.1127,
+      "avg1mVolUSDT": 12895,
+      "avg1mTrades": 69
+    },
+    {
+      "hourUTC": 5,
+      "avg1mRangePct": 0.1116,
+      "avg1mVolUSDT": 12667,
+      "avg1mTrades": 62
+    },
+    {
+      "hourUTC": 10,
+      "avg1mRangePct": 0.1109,
+      "avg1mVolUSDT": 14137,
+      "avg1mTrades": 69
+    }
+  ],
+  "dowStats": [
+    {
+      "day": "Sun",
+      "avg1mRangePct": 0.1139,
+      "avg1mVolUSDT": 14896
+    },
+    {
+      "day": "Mon",
+      "avg1mRangePct": 0.1456,
+      "avg1mVolUSDT": 19892
+    },
+    {
+      "day": "Tue",
+      "avg1mRangePct": 0.1392,
+      "avg1mVolUSDT": 16728
+    },
+    {
+      "day": "Wed",
+      "avg1mRangePct": 0.1407,
+      "avg1mVolUSDT": 17024
+    },
+    {
+      "day": "Thu",
+      "avg1mRangePct": 0.1443,
+      "avg1mVolUSDT": 18113
+    },
+    {
+      "day": "Fri",
+      "avg1mRangePct": 0.1527,
+      "avg1mVolUSDT": 19072
+    },
+    {
+      "day": "Sat",
+      "avg1mRangePct": 0.116,
+      "avg1mVolUSDT": 15461
+    }
+  ],
+  "correlations": {
+    "sameMin_TAO_vs_BTC": {
+      "r": 0.64359,
+      "t": 304.35,
+      "n": 130999
+    },
+    "next1m_TAO_vs_curr1m_TAO": {
+      "r": -0.01849,
+      "t": -6.69,
+      "n": 130999
+    },
+    "next2m_TAO_vs_curr1m_TAO": {
+      "r": -0.01052,
+      "t": -3.81,
+      "n": 130999
+    },
+    "next3m_TAO_vs_curr1m_TAO": {
+      "r": -0.00481,
+      "t": -1.74,
+      "n": 130999
+    },
+    "next5m_TAO_vs_curr1m_TAO": {
+      "r": -0.01165,
+      "t": -4.22,
+      "n": 130999
+    },
+    "next15m_TAO_vs_curr1m_TAO": {
+      "r": -0.00515,
+      "t": -1.87,
+      "n": 130999
+    },
+    "next1m_TAO_vs_curr1m_BTC": {
+      "r": 0.01446,
+      "t": 5.24,
+      "n": 130999
+    },
+    "next2m_TAO_vs_curr1m_BTC": {
+      "r": 0.01841,
+      "t": 6.66,
+      "n": 130999
+    },
+    "next5m_TAO_vs_curr1m_BTC": {
+      "r": 0.00234,
+      "t": 0.85,
+      "n": 130999
+    },
+    "next1m_TAO_vs_curr_takerBuyRatio": {
+      "r": -0.00534,
+      "t": -1.93,
+      "n": 130999
+    },
+    "next2m_TAO_vs_curr_takerBuyRatio": {
+      "r": -0.00365,
+      "t": -1.32,
+      "n": 130999
+    },
+    "next5m_TAO_vs_curr_takerBuyRatio": {
+      "r": -0.00517,
+      "t": -1.87,
+      "n": 130999
+    },
+    "next1m_TAO_vs_curr_BTC_takerBuyRatio": {
+      "r": 0.01194,
+      "t": 4.32,
+      "n": 130999
+    },
+    "next1m_TAO_vs_volSpike": {
+      "r": 0.00573,
+      "t": 2.07,
+      "n": 130999
+    }
+  },
+  "tailEvents": [
+    {
+      "event": "TAO 1m drop <= -0.5%",
+      "count": 353,
+      "avgNext1mPct": 0.0108,
+      "avgNext2mPct": 0.018,
+      "avgNext5mPct": 0.0566,
+      "avgNext15mPct": 0.0783
+    },
+    {
+      "event": "TAO 1m drop <= -0.8%",
+      "count": 73,
+      "avgNext1mPct": 0.078,
+      "avgNext2mPct": 0.0652,
+      "avgNext5mPct": 0.2009,
+      "avgNext15mPct": 0.2774
+    },
+    {
+      "event": "TAO 1m drop <= -1.0%",
+      "count": 34,
+      "avgNext1mPct": 0.1911,
+      "avgNext2mPct": 0.0716,
+      "avgNext5mPct": 0.3154,
+      "avgNext15mPct": 0.2755
+    },
+    {
+      "event": "TAO 1m pump >= +0.5%",
+      "count": 372,
+      "avgNext1mPct": -0.003,
+      "avgNext2mPct": 0.0324,
+      "avgNext5mPct": 0.0056,
+      "avgNext15mPct": 0.0157
+    },
+    {
+      "event": "TAO 1m pump >= +0.8%",
+      "count": 60,
+      "avgNext1mPct": -0.0669,
+      "avgNext2mPct": 0.002,
+      "avgNext5mPct": -0.0225,
+      "avgNext15mPct": 0.1469
+    },
+    {
+      "event": "TAO 1m pump >= +1.0%",
+      "count": 19,
+      "avgNext1mPct": -0.0922,
+      "avgNext2mPct": -0.072,
+      "avgNext5mPct": -0.0362,
+      "avgNext15mPct": 0.2418
+    },
+    {
+      "event": "BTC 1m pump >= +0.3%",
+      "count": 250,
+      "avgNext1mPct": 0.0137,
+      "avgNext2mPct": 0.0403,
+      "avgNext5mPct": 0.0614,
+      "avgNext15mPct": 0.0627
+    },
+    {
+      "event": "BTC 1m pump >= +0.5%",
+      "count": 52,
+      "avgNext1mPct": -0.0738,
+      "avgNext2mPct": 0.0065,
+      "avgNext5mPct": 0.0196,
+      "avgNext15mPct": 0.1752
+    },
+    {
+      "event": "BTC 1m pump >= +0.3% & TAO lagged (<+0.1%)",
+      "count": 6,
+      "avgNext1mPct": -0.0452,
+      "avgNext2mPct": -0.063,
+      "avgNext5mPct": 0.2124,
+      "avgNext15mPct": -0.0602
+    },
+    {
+      "event": "BTC 1m drop <= -0.3%",
+      "count": 202,
+      "avgNext1mPct": 0.0685,
+      "avgNext2mPct": 0.0317,
+      "avgNext5mPct": 0.0632,
+      "avgNext15mPct": 0.1277
+    },
+    {
+      "event": "BTC 1m drop <= -0.5%",
+      "count": 33,
+      "avgNext1mPct": 0.1622,
+      "avgNext2mPct": 0.1174,
+      "avgNext5mPct": 0.1924,
+      "avgNext15mPct": 0.2541
+    },
+    {
+      "event": "Vol>=4x & TakerBuy>=0.70 & ret>0",
+      "count": 1338,
+      "avgNext1mPct": 0.0008,
+      "avgNext2mPct": -0.0052,
+      "avgNext5mPct": -0.0091,
+      "avgNext15mPct": -0.0092
+    },
+    {
+      "event": "Vol>=4x & TakerBuy<=0.30 & ret<0",
+      "count": 1476,
+      "avgNext1mPct": 0.0028,
+      "avgNext2mPct": 0.0044,
+      "avgNext5mPct": 0.0087,
+      "avgNext15mPct": 0.0164
+    }
+  ],
+  "fixedBacktests": [
+    {
+      "name": "Flush Fade: TAO 1m <= -0.8% (hold 2m)",
+      "holdMin": 2,
+      "train_SepOct": {
+        "trades": 49,
+        "avgGrossPct": 0.031,
+        "grossWinPct": 49,
+        "grossPF": 1.13,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.119,
+          "winPct": 40.8,
+          "totalPct": -5.77,
+          "maxDDPct": 8.83
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.169,
+          "winPct": 34.7,
+          "totalPct": -8.06,
+          "maxDDPct": 10.91
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.175,
+          "winPct": 34.7,
+          "totalPct": -8.33,
+          "maxDDPct": 11.15
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.225,
+          "winPct": 32.7,
+          "totalPct": -10.55,
+          "maxDDPct": 13.18
+        }
+      },
+      "oos_Nov": {
+        "trades": 20,
+        "avgGrossPct": 0.2066,
+        "grossWinPct": 70,
+        "grossPF": 3.14,
+        "net015_bnbLimit": {
+          "avgNetPct": 0.0566,
+          "winPct": 60,
+          "totalPct": 1.12,
+          "maxDDPct": 1.3
+        },
+        "net020_stdLimit": {
+          "avgNetPct": 0.0066,
+          "winPct": 45,
+          "totalPct": 0.11,
+          "maxDDPct": 1.4
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": 0.0006,
+          "winPct": 45,
+          "totalPct": -0.01,
+          "maxDDPct": 1.42
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.0494,
+          "winPct": 45,
+          "totalPct": -1.01,
+          "maxDDPct": 1.91
+        }
+      }
+    },
+    {
+      "name": "Flush Fade: TAO 1m <= -0.8% (hold 5m)",
+      "holdMin": 5,
+      "train_SepOct": {
+        "trades": 46,
+        "avgGrossPct": 0.1945,
+        "grossWinPct": 56.5,
+        "grossPF": 1.74,
+        "net015_bnbLimit": {
+          "avgNetPct": 0.0445,
+          "winPct": 45.7,
+          "totalPct": 1.85,
+          "maxDDPct": 4.62
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.0055,
+          "winPct": 45.7,
+          "totalPct": -0.47,
+          "maxDDPct": 5.62
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.0115,
+          "winPct": 43.5,
+          "totalPct": -0.74,
+          "maxDDPct": 5.74
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.0615,
+          "winPct": 43.5,
+          "totalPct": -3,
+          "maxDDPct": 6.73
+        }
+      },
+      "oos_Nov": {
+        "trades": 18,
+        "avgGrossPct": 0.2543,
+        "grossWinPct": 61.1,
+        "grossPF": 2.32,
+        "net015_bnbLimit": {
+          "avgNetPct": 0.1043,
+          "winPct": 55.6,
+          "totalPct": 1.84,
+          "maxDDPct": 1.69
+        },
+        "net020_stdLimit": {
+          "avgNetPct": 0.0543,
+          "winPct": 55.6,
+          "totalPct": 0.93,
+          "maxDDPct": 1.98
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": 0.0483,
+          "winPct": 55.6,
+          "totalPct": 0.82,
+          "maxDDPct": 2.02
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.0017,
+          "winPct": 55.6,
+          "totalPct": -0.08,
+          "maxDDPct": 2.37
+        }
+      }
+    },
+    {
+      "name": "Flush Fade: TAO 1m <= -1.0% (hold 2m)",
+      "holdMin": 2,
+      "train_SepOct": {
+        "trades": 23,
+        "avgGrossPct": 0.0415,
+        "grossWinPct": 56.5,
+        "grossPF": 1.13,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.1085,
+          "winPct": 47.8,
+          "totalPct": -2.54,
+          "maxDDPct": 6.17
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.1585,
+          "winPct": 43.5,
+          "totalPct": -3.66,
+          "maxDDPct": 6.96
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.1645,
+          "winPct": 43.5,
+          "totalPct": -3.79,
+          "maxDDPct": 7.06
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.2145,
+          "winPct": 39.1,
+          "totalPct": -4.9,
+          "maxDDPct": 7.85
+        }
+      },
+      "oos_Nov": {
+        "trades": 10,
+        "avgGrossPct": 0.2625,
+        "grossWinPct": 80,
+        "grossPF": 3.28,
+        "net015_bnbLimit": {
+          "avgNetPct": 0.1125,
+          "winPct": 80,
+          "totalPct": 1.11,
+          "maxDDPct": 1.3
+        },
+        "net020_stdLimit": {
+          "avgNetPct": 0.0625,
+          "winPct": 50,
+          "totalPct": 0.61,
+          "maxDDPct": 1.35
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": 0.0565,
+          "winPct": 50,
+          "totalPct": 0.55,
+          "maxDDPct": 1.36
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": 0.0065,
+          "winPct": 50,
+          "totalPct": 0.05,
+          "maxDDPct": 1.41
+        }
+      }
+    },
+    {
+      "name": "Flush Fade: TAO 1m <= -1.0% (hold 5m)",
+      "holdMin": 5,
+      "train_SepOct": {
+        "trades": 21,
+        "avgGrossPct": 0.2058,
+        "grossWinPct": 52.4,
+        "grossPF": 1.62,
+        "net015_bnbLimit": {
+          "avgNetPct": 0.0558,
+          "winPct": 47.6,
+          "totalPct": 1.04,
+          "maxDDPct": 4.17
+        },
+        "net020_stdLimit": {
+          "avgNetPct": 0.0058,
+          "winPct": 47.6,
+          "totalPct": -0.01,
+          "maxDDPct": 4.79
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.0002,
+          "winPct": 47.6,
+          "totalPct": -0.14,
+          "maxDDPct": 4.87
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.0502,
+          "winPct": 47.6,
+          "totalPct": -1.18,
+          "maxDDPct": 5.54
+        }
+      },
+      "oos_Nov": {
+        "trades": 9,
+        "avgGrossPct": 0.5261,
+        "grossWinPct": 88.9,
+        "grossPF": 4.58,
+        "net015_bnbLimit": {
+          "avgNetPct": 0.3761,
+          "winPct": 88.9,
+          "totalPct": 3.41,
+          "maxDDPct": 1.47
+        },
+        "net020_stdLimit": {
+          "avgNetPct": 0.3261,
+          "winPct": 88.9,
+          "totalPct": 2.95,
+          "maxDDPct": 1.52
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": 0.3201,
+          "winPct": 88.9,
+          "totalPct": 2.89,
+          "maxDDPct": 1.53
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": 0.2701,
+          "winPct": 88.9,
+          "totalPct": 2.43,
+          "maxDDPct": 1.58
+        }
+      }
+    },
+    {
+      "name": "Flush Fade: TAO 1m <= -1.0% (hold 15m)",
+      "holdMin": 15,
+      "train_SepOct": {
+        "trades": 19,
+        "avgGrossPct": 0.1515,
+        "grossWinPct": 63.2,
+        "grossPF": 1.36,
+        "net015_bnbLimit": {
+          "avgNetPct": 0.0015,
+          "winPct": 63.2,
+          "totalPct": -0.14,
+          "maxDDPct": 4.79
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.0485,
+          "winPct": 57.9,
+          "totalPct": -1.09,
+          "maxDDPct": 5.03
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.0545,
+          "winPct": 57.9,
+          "totalPct": -1.2,
+          "maxDDPct": 5.06
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.1045,
+          "winPct": 57.9,
+          "totalPct": -2.14,
+          "maxDDPct": 5.3
+        }
+      },
+      "oos_Nov": {
+        "trades": 9,
+        "avgGrossPct": 0.2222,
+        "grossWinPct": 77.8,
+        "grossPF": 1.61,
+        "net015_bnbLimit": {
+          "avgNetPct": 0.0722,
+          "winPct": 66.7,
+          "totalPct": 0.59,
+          "maxDDPct": 2.7
+        },
+        "net020_stdLimit": {
+          "avgNetPct": 0.0222,
+          "winPct": 66.7,
+          "totalPct": 0.14,
+          "maxDDPct": 2.89
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": 0.0162,
+          "winPct": 66.7,
+          "totalPct": 0.09,
+          "maxDDPct": 2.91
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.0338,
+          "winPct": 66.7,
+          "totalPct": -0.36,
+          "maxDDPct": 3.11
+        }
+      }
+    },
+    {
+      "name": "3m Dip Fade: TAO 3m <= -1.2% (hold 5m)",
+      "holdMin": 5,
+      "train_SepOct": {
+        "trades": 45,
+        "avgGrossPct": 0.1542,
+        "grossWinPct": 64.4,
+        "grossPF": 1.64,
+        "net015_bnbLimit": {
+          "avgNetPct": 0.0042,
+          "winPct": 51.1,
+          "totalPct": 0.02,
+          "maxDDPct": 3.79
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.0458,
+          "winPct": 51.1,
+          "totalPct": -2.21,
+          "maxDDPct": 4.39
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.0518,
+          "winPct": 48.9,
+          "totalPct": -2.47,
+          "maxDDPct": 4.52
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.1018,
+          "winPct": 46.7,
+          "totalPct": -4.64,
+          "maxDDPct": 6.07
+        }
+      },
+      "oos_Nov": {
+        "trades": 12,
+        "avgGrossPct": -0.0282,
+        "grossWinPct": 50,
+        "grossPF": 0.92,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.1782,
+          "winPct": 50,
+          "totalPct": -2.16,
+          "maxDDPct": 4.77
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.2282,
+          "winPct": 50,
+          "totalPct": -2.75,
+          "maxDDPct": 5.06
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.2342,
+          "winPct": 50,
+          "totalPct": -2.82,
+          "maxDDPct": 5.09
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.2842,
+          "winPct": 50,
+          "totalPct": -3.4,
+          "maxDDPct": 5.38
+        }
+      }
+    },
+    {
+      "name": "BTC Lead-Lag: BTC 1m>=+0.3% & TAO<+0.1% (hold 2m)",
+      "holdMin": 2,
+      "train_SepOct": {
+        "trades": 4,
+        "avgGrossPct": -0.1801,
+        "grossWinPct": 0,
+        "grossPF": 0,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.3301,
+          "winPct": 0,
+          "totalPct": -1.31,
+          "maxDDPct": 1.31
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.3801,
+          "winPct": 0,
+          "totalPct": -1.51,
+          "maxDDPct": 1.51
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.3861,
+          "winPct": 0,
+          "totalPct": -1.54,
+          "maxDDPct": 1.54
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.4361,
+          "winPct": 0,
+          "totalPct": -1.73,
+          "maxDDPct": 1.73
+        }
+      },
+      "oos_Nov": {
+        "trades": 2,
+        "avgGrossPct": 0.2178,
+        "grossWinPct": 100,
+        "grossPF": 4355981.92,
+        "net015_bnbLimit": {
+          "avgNetPct": 0.0678,
+          "winPct": 50,
+          "totalPct": 0.14,
+          "maxDDPct": 0.1
+        },
+        "net020_stdLimit": {
+          "avgNetPct": 0.0178,
+          "winPct": 50,
+          "totalPct": 0.04,
+          "maxDDPct": 0.15
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": 0.0118,
+          "winPct": 50,
+          "totalPct": 0.02,
+          "maxDDPct": 0.15
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.0382,
+          "winPct": 50,
+          "totalPct": -0.08,
+          "maxDDPct": 0.2
+        }
+      }
+    },
+    {
+      "name": "BTC Lead-Lag: BTC 1m>=+0.3% & TAO<+0.1% (hold 5m)",
+      "holdMin": 5,
+      "train_SepOct": {
+        "trades": 4,
+        "avgGrossPct": 0.3537,
+        "grossWinPct": 100,
+        "grossPF": 14146079.52,
+        "net015_bnbLimit": {
+          "avgNetPct": 0.2037,
+          "winPct": 75,
+          "totalPct": 0.82,
+          "maxDDPct": 0.11
+        },
+        "net020_stdLimit": {
+          "avgNetPct": 0.1537,
+          "winPct": 75,
+          "totalPct": 0.62,
+          "maxDDPct": 0.16
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": 0.1477,
+          "winPct": 75,
+          "totalPct": 0.59,
+          "maxDDPct": 0.17
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": 0.0977,
+          "winPct": 75,
+          "totalPct": 0.39,
+          "maxDDPct": 0.22
+        }
+      },
+      "oos_Nov": {
+        "trades": 2,
+        "avgGrossPct": -0.0236,
+        "grossWinPct": 50,
+        "grossPF": 0.7,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.1736,
+          "winPct": 0,
+          "totalPct": -0.35,
+          "maxDDPct": 0.35
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.2236,
+          "winPct": 0,
+          "totalPct": -0.45,
+          "maxDDPct": 0.45
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.2296,
+          "winPct": 0,
+          "totalPct": -0.46,
+          "maxDDPct": 0.46
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.2796,
+          "winPct": 0,
+          "totalPct": -0.56,
+          "maxDDPct": 0.56
+        }
+      }
+    },
+    {
+      "name": "BTC Lead-Lag: BTC 1m>=+0.5% (hold 2m)",
+      "holdMin": 2,
+      "train_SepOct": {
+        "trades": 8,
+        "avgGrossPct": -0.1181,
+        "grossWinPct": 37.5,
+        "grossPF": 0.64,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.2681,
+          "winPct": 25,
+          "totalPct": -2.14,
+          "maxDDPct": 3.26
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.3181,
+          "winPct": 25,
+          "totalPct": -2.54,
+          "maxDDPct": 3.6
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.3241,
+          "winPct": 25,
+          "totalPct": -2.58,
+          "maxDDPct": 3.64
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.3741,
+          "winPct": 25,
+          "totalPct": -2.97,
+          "maxDDPct": 3.98
+        }
+      },
+      "oos_Nov": {
+        "trades": 42,
+        "avgGrossPct": 0.0237,
+        "grossWinPct": 40.5,
+        "grossPF": 1.14,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.1263,
+          "winPct": 26.2,
+          "totalPct": -5.22,
+          "maxDDPct": 5.22
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.1763,
+          "winPct": 26.2,
+          "totalPct": -7.19,
+          "maxDDPct": 7.19
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.1823,
+          "winPct": 26.2,
+          "totalPct": -7.43,
+          "maxDDPct": 7.43
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.2323,
+          "winPct": 19,
+          "totalPct": -9.36,
+          "maxDDPct": 9.36
+        }
+      }
+    },
+    {
+      "name": "Momentum: Vol>=4x & TakerBuy>=0.70 & Green (hold 2m)",
+      "holdMin": 2,
+      "train_SepOct": {
+        "trades": 758,
+        "avgGrossPct": 0.0007,
+        "grossWinPct": 40.6,
+        "grossPF": 1.01,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.1493,
+          "winPct": 13.5,
+          "totalPct": -67.83,
+          "maxDDPct": 67.83
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.1993,
+          "winPct": 9,
+          "totalPct": -77.99,
+          "maxDDPct": 77.99
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.2053,
+          "winPct": 8.6,
+          "totalPct": -78.97,
+          "maxDDPct": 78.97
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.2553,
+          "winPct": 6.9,
+          "totalPct": -85.62,
+          "maxDDPct": 85.62
+        }
+      },
+      "oos_Nov": {
+        "trades": 535,
+        "avgGrossPct": -0.0026,
+        "grossWinPct": 38.1,
+        "grossPF": 0.96,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.1526,
+          "winPct": 14.8,
+          "totalPct": -55.87,
+          "maxDDPct": 55.87
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.2026,
+          "winPct": 9.5,
+          "totalPct": -66.24,
+          "maxDDPct": 66.24
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.2086,
+          "winPct": 9.3,
+          "totalPct": -67.31,
+          "maxDDPct": 67.31
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.2586,
+          "winPct": 5.2,
+          "totalPct": -75,
+          "maxDDPct": 75
+        }
+      }
+    },
+    {
+      "name": "Momentum: Vol>=4x & TakerBuy>=0.70 & Green (hold 5m)",
+      "holdMin": 5,
+      "train_SepOct": {
+        "trades": 734,
+        "avgGrossPct": 0.0014,
+        "grossWinPct": 44.3,
+        "grossPF": 1.01,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.1486,
+          "winPct": 21.7,
+          "totalPct": -66.54,
+          "maxDDPct": 66.55
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.1986,
+          "winPct": 17,
+          "totalPct": -76.83,
+          "maxDDPct": 76.83
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.2046,
+          "winPct": 17,
+          "totalPct": -77.83,
+          "maxDDPct": 77.83
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.2546,
+          "winPct": 12.5,
+          "totalPct": -84.65,
+          "maxDDPct": 84.65
+        }
+      },
+      "oos_Nov": {
+        "trades": 507,
+        "avgGrossPct": -0.0124,
+        "grossWinPct": 44.2,
+        "grossPF": 0.88,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.1624,
+          "winPct": 22.9,
+          "totalPct": -56.22,
+          "maxDDPct": 56.22
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.2124,
+          "winPct": 17.6,
+          "totalPct": -66.04,
+          "maxDDPct": 66.04
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.2184,
+          "winPct": 17.2,
+          "totalPct": -67.06,
+          "maxDDPct": 67.06
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.2684,
+          "winPct": 13.6,
+          "totalPct": -74.45,
+          "maxDDPct": 74.45
+        }
+      }
+    },
+    {
+      "name": "RSI(14) < 20 Oversold Bounce (hold 5m)",
+      "holdMin": 5,
+      "train_SepOct": {
+        "trades": 155,
+        "avgGrossPct": -0.0035,
+        "grossWinPct": 52.3,
+        "grossPF": 0.98,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.1535,
+          "winPct": 41.9,
+          "totalPct": -21.46,
+          "maxDDPct": 23.34
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.2035,
+          "winPct": 36.1,
+          "totalPct": -27.32,
+          "maxDDPct": 28.82
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.2095,
+          "winPct": 33.5,
+          "totalPct": -28,
+          "maxDDPct": 29.45
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.2595,
+          "winPct": 29.7,
+          "totalPct": -33.38,
+          "maxDDPct": 34.5
+        }
+      },
+      "oos_Nov": {
+        "trades": 70,
+        "avgGrossPct": -0.0057,
+        "grossWinPct": 48.6,
+        "grossPF": 0.97,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.1557,
+          "winPct": 37.1,
+          "totalPct": -10.46,
+          "maxDDPct": 10.46
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.2057,
+          "winPct": 31.4,
+          "totalPct": -13.54,
+          "maxDDPct": 13.54
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.2117,
+          "winPct": 31.4,
+          "totalPct": -13.9,
+          "maxDDPct": 13.9
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.2617,
+          "winPct": 22.9,
+          "totalPct": -16.87,
+          "maxDDPct": 16.87
+        }
+      }
+    },
+    {
+      "name": "RSI(14) < 20 Oversold Bounce (hold 15m)",
+      "holdMin": 15,
+      "train_SepOct": {
+        "trades": 120,
+        "avgGrossPct": 0.0027,
+        "grossWinPct": 54.2,
+        "grossPF": 1.01,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.1473,
+          "winPct": 46.7,
+          "totalPct": -16.64,
+          "maxDDPct": 19.01
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.1973,
+          "winPct": 43.3,
+          "totalPct": -21.5,
+          "maxDDPct": 23.14
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.2033,
+          "winPct": 43.3,
+          "totalPct": -22.07,
+          "maxDDPct": 23.67
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.2533,
+          "winPct": 40.8,
+          "totalPct": -26.62,
+          "maxDDPct": 27.91
+        }
+      },
+      "oos_Nov": {
+        "trades": 57,
+        "avgGrossPct": -0.025,
+        "grossWinPct": 59.6,
+        "grossPF": 0.88,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.175,
+          "winPct": 43.9,
+          "totalPct": -9.59,
+          "maxDDPct": 9.85
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.225,
+          "winPct": 38.6,
+          "totalPct": -12.14,
+          "maxDDPct": 12.2
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.231,
+          "winPct": 38.6,
+          "totalPct": -12.44,
+          "maxDDPct": 12.49
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.281,
+          "winPct": 33.3,
+          "totalPct": -14.91,
+          "maxDDPct": 14.91
+        }
+      }
+    },
+    {
+      "name": "RSI(14) < 25 & US Session 13-22 UTC (hold 10m)",
+      "holdMin": 10,
+      "train_SepOct": {
+        "trades": 164,
+        "avgGrossPct": -0.0146,
+        "grossWinPct": 51.2,
+        "grossPF": 0.94,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.1646,
+          "winPct": 38.4,
+          "totalPct": -23.95,
+          "maxDDPct": 25.15
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.2146,
+          "winPct": 34.1,
+          "totalPct": -29.94,
+          "maxDDPct": 30.01
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.2206,
+          "winPct": 34.1,
+          "totalPct": -30.63,
+          "maxDDPct": 30.67
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.2706,
+          "winPct": 29.3,
+          "totalPct": -36.11,
+          "maxDDPct": 36.11
+        }
+      },
+      "oos_Nov": {
+        "trades": 68,
+        "avgGrossPct": -0.1016,
+        "grossWinPct": 50,
+        "grossPF": 0.63,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.2516,
+          "winPct": 36.8,
+          "totalPct": -15.91,
+          "maxDDPct": 15.94
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.3016,
+          "winPct": 32.4,
+          "totalPct": -18.73,
+          "maxDDPct": 18.73
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.3076,
+          "winPct": 32.4,
+          "totalPct": -19.06,
+          "maxDDPct": 19.06
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.3576,
+          "winPct": 25,
+          "totalPct": -21.77,
+          "maxDDPct": 21.77
+        }
+      }
+    },
+    {
+      "name": "EMA 9/21 Cross Up + Vol>=2x (hold 15m)",
+      "holdMin": 15,
+      "train_SepOct": {
+        "trades": 295,
+        "avgGrossPct": -0.0203,
+        "grossWinPct": 45.8,
+        "grossPF": 0.88,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.1703,
+          "winPct": 30.5,
+          "totalPct": -39.67,
+          "maxDDPct": 39.82
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.2203,
+          "winPct": 25.4,
+          "totalPct": -47.96,
+          "maxDDPct": 48.06
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.2263,
+          "winPct": 25.4,
+          "totalPct": -48.88,
+          "maxDDPct": 48.97
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.2763,
+          "winPct": 20.7,
+          "totalPct": -55.9,
+          "maxDDPct": 55.96
+        }
+      },
+      "oos_Nov": {
+        "trades": 163,
+        "avgGrossPct": 0.0009,
+        "grossWinPct": 41.7,
+        "grossPF": 1.01,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.1491,
+          "winPct": 32.5,
+          "totalPct": -21.76,
+          "maxDDPct": 21.78
+        },
+        "net020_stdLimit": {
+          "avgNetPct": -0.1991,
+          "winPct": 28.2,
+          "totalPct": -27.89,
+          "maxDDPct": 27.89
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.2051,
+          "winPct": 28.2,
+          "totalPct": -28.59,
+          "maxDDPct": 28.59
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.2551,
+          "winPct": 25.8,
+          "totalPct": -34.2,
+          "maxDDPct": 34.2
+        }
+      }
+    }
+  ],
+  "barrierBacktests": [
+    {
+      "name": "Flush Fade <= -0.8% TP/SL",
+      "params": "TP +0.60% / SL -0.60% / Max 10m",
+      "train_SepOct": {
+        "trades": 52,
+        "tpHits": 22,
+        "slHits": 21,
+        "timeouts": 9,
+        "tpRate": 42.3,
+        "avgGrossPct": 0.0314,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.1186,
+          "totalPct": -6.06,
+          "maxDDPct": 6.48
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.1746,
+          "totalPct": -8.76,
+          "maxDDPct": 9.12
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.2246,
+          "totalPct": -11.11,
+          "maxDDPct": 11.41
+        }
+      },
+      "oos_Nov": {
+        "trades": 21,
+        "tpHits": 14,
+        "slHits": 5,
+        "timeouts": 2,
+        "tpRate": 66.7,
+        "avgGrossPct": 0.2857,
+        "net015_bnbLimit": {
+          "avgNetPct": 0.1357,
+          "totalPct": 2.86,
+          "maxDDPct": 1.49
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": 0.0797,
+          "totalPct": 1.66,
+          "maxDDPct": 1.61
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": 0.0297,
+          "totalPct": 0.6,
+          "maxDDPct": 1.71
+        }
+      }
+    },
+    {
+      "name": "Flush Fade <= -1.0% TP/SL",
+      "params": "TP +0.80% / SL -0.60% / Max 15m",
+      "train_SepOct": {
+        "trades": 23,
+        "tpHits": 9,
+        "slHits": 12,
+        "timeouts": 2,
+        "tpRate": 39.1,
+        "avgGrossPct": 0.0278,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.1222,
+          "totalPct": -2.82,
+          "maxDDPct": 4.64
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.1782,
+          "totalPct": -4.07,
+          "maxDDPct": 5.44
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.2282,
+          "totalPct": -5.17,
+          "maxDDPct": 6.15
+        }
+      },
+      "oos_Nov": {
+        "trades": 11,
+        "tpHits": 7,
+        "slHits": 2,
+        "timeouts": 2,
+        "tpRate": 63.6,
+        "avgGrossPct": 0.4602,
+        "net015_bnbLimit": {
+          "avgNetPct": 0.3102,
+          "totalPct": 3.45,
+          "maxDDPct": 1.49
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": 0.2542,
+          "totalPct": 2.82,
+          "maxDDPct": 1.61
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": 0.2042,
+          "totalPct": 2.25,
+          "maxDDPct": 1.7
+        }
+      }
+    },
+    {
+      "name": "BTC>=+0.3% & TAO lagged TP/SL",
+      "params": "TP +0.50% / SL -0.40% / Max 10m",
+      "train_SepOct": {
+        "trades": 4,
+        "tpHits": 3,
+        "slHits": 1,
+        "timeouts": 0,
+        "tpRate": 75,
+        "avgGrossPct": 0.275,
+        "net015_bnbLimit": {
+          "avgNetPct": 0.125,
+          "totalPct": 0.5,
+          "maxDDPct": 0.55
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": 0.069,
+          "totalPct": 0.27,
+          "maxDDPct": 0.61
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": 0.019,
+          "totalPct": 0.07,
+          "maxDDPct": 0.66
+        }
+      },
+      "oos_Nov": {
+        "trades": 2,
+        "tpHits": 1,
+        "slHits": 0,
+        "timeouts": 1,
+        "tpRate": 50,
+        "avgGrossPct": 0.25,
+        "net015_bnbLimit": {
+          "avgNetPct": 0.1,
+          "totalPct": 0.2,
+          "maxDDPct": 0.15
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": 0.044,
+          "totalPct": 0.09,
+          "maxDDPct": 0.21
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.006,
+          "totalPct": -0.01,
+          "maxDDPct": 0.26
+        }
+      }
+    },
+    {
+      "name": "RSI < 20 Bounce TP/SL",
+      "params": "TP +0.60% / SL -0.50% / Max 15m",
+      "train_SepOct": {
+        "trades": 192,
+        "tpHits": 65,
+        "slHits": 86,
+        "timeouts": 41,
+        "tpRate": 33.9,
+        "avgGrossPct": -0.0027,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.1527,
+          "totalPct": -25.61,
+          "maxDDPct": 27.5
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.2087,
+          "totalPct": -33.21,
+          "maxDDPct": 34.65
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.2587,
+          "totalPct": -39.33,
+          "maxDDPct": 40.44
+        }
+      },
+      "oos_Nov": {
+        "trades": 85,
+        "tpHits": 26,
+        "slHits": 28,
+        "timeouts": 31,
+        "tpRate": 30.6,
+        "avgGrossPct": 0.0475,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.1025,
+          "totalPct": -8.43,
+          "maxDDPct": 9.13
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.1585,
+          "totalPct": -12.69,
+          "maxDDPct": 13.11
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.2085,
+          "totalPct": -16.33,
+          "maxDDPct": 16.57
+        }
+      }
+    },
+    {
+      "name": "RSI < 20 & Vol>=3x Panic TP/SL",
+      "params": "TP +0.80% / SL -0.60% / Max 15m",
+      "train_SepOct": {
+        "trades": 114,
+        "tpHits": 29,
+        "slHits": 45,
+        "timeouts": 40,
+        "tpRate": 25.4,
+        "avgGrossPct": 0.0245,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.1255,
+          "totalPct": -13.5,
+          "maxDDPct": 14.9
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.1815,
+          "totalPct": -18.86,
+          "maxDDPct": 19.99
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.2315,
+          "totalPct": -23.37,
+          "maxDDPct": 24.28
+        }
+      },
+      "oos_Nov": {
+        "trades": 49,
+        "tpHits": 6,
+        "slHits": 14,
+        "timeouts": 29,
+        "tpRate": 12.2,
+        "avgGrossPct": 0.015,
+        "net015_bnbLimit": {
+          "avgNetPct": -0.135,
+          "totalPct": -6.46,
+          "maxDDPct": 7.03
+        },
+        "net0206_bnbMkt": {
+          "avgNetPct": -0.191,
+          "totalPct": -9,
+          "maxDDPct": 9.26
+        },
+        "net0256_stdMkt": {
+          "avgNetPct": -0.241,
+          "totalPct": -11.2,
+          "maxDDPct": 11.29
+        }
+      }
+    }
+  ],
+  "perMonthFlushChecks": {
+    "drop08_hold2": [
+      {
+        "month": "2026-09",
+        "trades": 26,
+        "avgGrossPct": 0.0616,
+        "avgNet015Pct": -0.0884,
+        "avgNet0206Pct": -0.1444
+      },
+      {
+        "month": "2026-10",
+        "trades": 23,
+        "avgGrossPct": -0.0037,
+        "avgNet015Pct": -0.1537,
+        "avgNet0206Pct": -0.2097
+      },
+      {
+        "month": "2026-11",
+        "trades": 20,
+        "avgGrossPct": 0.2066,
+        "avgNet015Pct": 0.0566,
+        "avgNet0206Pct": 0.0006
+      }
+    ],
+    "drop10_hold2": [
+      {
+        "month": "2026-09",
+        "trades": 8,
+        "avgGrossPct": -0.0647,
+        "avgNet015Pct": -0.2147,
+        "avgNet0206Pct": -0.2707
+      },
+      {
+        "month": "2026-10",
+        "trades": 15,
+        "avgGrossPct": 0.0982,
+        "avgNet015Pct": -0.0518,
+        "avgNet0206Pct": -0.1078
+      },
+      {
+        "month": "2026-11",
+        "trades": 10,
+        "avgGrossPct": 0.2625,
+        "avgNet015Pct": 0.1125,
+        "avgNet0206Pct": 0.0565
+      }
+    ],
+    "drop10_hold5": [
+      {
+        "month": "2026-09",
+        "trades": 8,
+        "avgGrossPct": 0.3545,
+        "avgNet015Pct": 0.2045,
+        "avgNet0206Pct": 0.1485
+      },
+      {
+        "month": "2026-10",
+        "trades": 13,
+        "avgGrossPct": 0.1142,
+        "avgNet015Pct": -0.0358,
+        "avgNet0206Pct": -0.0918
+      },
+      {
+        "month": "2026-11",
+        "trades": 9,
+        "avgGrossPct": 0.5261,
+        "avgNet015Pct": 0.3761,
+        "avgNet0206Pct": 0.3201
+      }
+    ],
+    "drop10_hold15": [
+      {
+        "month": "2026-09",
+        "trades": 8,
+        "avgGrossPct": 0.5682,
+        "avgNet015Pct": 0.4182,
+        "avgNet0206Pct": 0.3622
+      },
+      {
+        "month": "2026-10",
+        "trades": 11,
+        "avgGrossPct": -0.1516,
+        "avgNet015Pct": -0.3016,
+        "avgNet0206Pct": -0.3576
+      },
+      {
+        "month": "2026-11",
+        "trades": 9,
+        "avgGrossPct": 0.2222,
+        "avgNet015Pct": 0.0722,
+        "avgNet0206Pct": 0.0162
+      }
+    ]
+  }
+}

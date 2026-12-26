@@ -1,0 +1,25 @@
+# Secrets & environment files
+.env
+.ENV
+*.env
+.env.*
+
+# Dependencies
+node_modules/
+
+# Local databases & large research datasets
+/data/
+/research/data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.zip
+
+# Build & logs
+dist/
+build/
+*.log
+.DS_Store
+Thumbs.db
