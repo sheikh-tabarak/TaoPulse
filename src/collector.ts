@@ -12,6 +12,18 @@ import {
 import { evaluateReadiness, type ReadinessResult } from './predictor.ts';
 import { fetchLiveNews } from './news.ts';
 import {
+  aggregateCandles,
+  defaultObIfvgConfig,
+  ObIfvgBotEngine,
+  type BotId,
+  type BotSnapshot,
+  type ClosedObIfvgTrade,
+  type ObIfvgConfig,
+  type ObIfvgTimeframe,
+  type ObIfvgVersion,
+  type OpenObIfvgPosition,
+} from './ob_ifvg.ts';
+import {
   bidDepth,
   normOfi,
   sweep,
@@ -68,6 +80,8 @@ export interface LiveState {
   account: AccountStatus;
   paper: {
     autoEnabled: boolean;
+    mode: 'SMART' | 'ACTIVE';
+    tradeSizePct: number;
     startUsdt: number;
     feeRtPct: number;
     flushThresholdPct: number;
@@ -76,6 +90,10 @@ export interface LiveState {
     tpPct: number;
     slPct: number;
     equityUsdt: number;
+    liveBalanceUsdt: number;
+    totalPnlUsdt: number;
+    totalPnlPct: number;
+    totalFeesUsdt: number;
     unrealizedPnlUsdt: number;
     unrealizedPct: number;
     realizedPnlUsdt: number;
@@ -87,6 +105,7 @@ export interface LiveState {
     freeUsdt: number;
     tradesCount: number;
     winsCount: number;
+    lossesCount: number;
     lastDecision: string;
     dailyPnlUsdt: number;
     maxDailyLossUsdt: number;
@@ -110,6 +129,7 @@ export interface LiveState {
     feeRtPct: number;
     regimeMode: 'AUTO' | 'd7' | 'd30' | 'd90' | 'all';
   };
+  obIfvgBots: BotSnapshot[];
   errors: string[];
 }
 
@@ -163,6 +183,8 @@ export function startCollector(
     },
     paper: {
       autoEnabled: true,
+      mode: 'SMART',
+      tradeSizePct: 25,
       startUsdt: initialConfig.paperStartUsdt,
       feeRtPct: initialConfig.paperFeeRt * 100,
       flushThresholdPct: initialConfig.flushThresholdPct,
@@ -171,6 +193,10 @@ export function startCollector(
       tpPct: initialConfig.paperTpPct,
       slPct: initialConfig.paperSlPct,
       equityUsdt: initialConfig.paperStartUsdt,
+      liveBalanceUsdt: initialConfig.paperStartUsdt,
+      totalPnlUsdt: 0,
+      totalPnlPct: 0,
+      totalFeesUsdt: 0,
       unrealizedPnlUsdt: 0,
       unrealizedPct: 0,
       realizedPnlUsdt: 0,
@@ -182,6 +208,7 @@ export function startCollector(
       freeUsdt: initialConfig.paperStartUsdt,
       tradesCount: 0,
       winsCount: 0,
+      lossesCount: 0,
       lastDecision: 'WAIT in USDT — waiting for high-probability setup (BUY ≥ 60% or TAO 1m ≤ -1.0%)',
       dailyPnlUsdt: 0,
       maxDailyLossUsdt: 30,
@@ -198,8 +225,283 @@ export function startCollector(
       feeRtPct: initialConfig.paperFeeRt * 100,
       regimeMode: 'AUTO',
     },
+    obIfvgBots: [],
     errors: [],
   };
+
+  // --- Independent OB + IFVG Bot Suite (5m & 15m separate engines, V1 retest & V2 immediate) ---
+  const BOT_SPECS: Array<{ tf: ObIfvgTimeframe; version: ObIfvgVersion }> = [
+    { tf: '5m', version: 'V1' },
+    { tf: '5m', version: 'V2' },
+    { tf: '15m', version: 'V1' },
+    { tf: '15m', version: 'V2' },
+  ];
+
+  const obIfvgEngines = new Map<BotId, ObIfvgBotEngine>();
+  for (const spec of BOT_SPECS) {
+    const cfg = defaultObIfvgConfig(spec.tf, spec.version, {
+      feeSidePct: (initialConfig.paperFeeRt * 100) / 2,
+      startUsdt: initialConfig.paperStartUsdt,
+    });
+    const engine = new ObIfvgBotEngine(cfg, {
+      onOpen(pos: OpenObIfvgPosition) {
+        try {
+          return store.insertObIfvgOpen({
+            trade_uid: pos.id,
+            bot_id: pos.botId,
+            timeframe: pos.timeframe,
+            version: pos.version,
+            entry_ts: pos.entryTs,
+            entry_price: pos.entryPrice,
+            initial_qty_tao: pos.initialQtyTao,
+            remaining_qty_tao: pos.remainingQtyTao,
+            initial_notional_usdt: pos.initialNotionalUsdt,
+            initial_stop_price: pos.initialStopPrice,
+            stop_price: pos.stopPrice,
+            risk_per_tao: pos.riskPerTao,
+            risk_pct: pos.riskPct,
+            tp1_price: pos.tp1Price,
+            tp2_price: pos.tp2Price,
+            tp3_price: pos.tp3Price,
+            fees_usdt: pos.realizedFeesUsdt,
+            ob_low: pos.obLow,
+            ob_high: pos.obHigh,
+            ifvg_low: pos.ifvgLow,
+            ifvg_high: pos.ifvgHigh,
+            fills_json: JSON.stringify(pos.fills),
+            notes: pos.notes,
+          });
+        } catch (e) {
+          pushErr(`OB/IFVG open DB: ${(e as Error).message}`);
+          return undefined;
+        }
+      },
+      onUpdate(pos: OpenObIfvgPosition) {
+        if (!pos.dbId) return;
+        try {
+          store.updateObIfvgOpen(pos.dbId, {
+            remaining_qty_tao: pos.remainingQtyTao,
+            stop_price: pos.stopPrice,
+            tp1_hit: pos.tp1Hit,
+            tp2_hit: pos.tp2Hit,
+            tp3_hit: pos.tp3Hit,
+            risk_free_armed: pos.riskFreeArmed,
+            gross_usdt: pos.realizedGrossUsdt,
+            fees_usdt: pos.realizedFeesUsdt,
+            net_usdt: pos.realizedNetUsdt,
+            fills_json: JSON.stringify(pos.fills),
+          });
+        } catch (e) {
+          pushErr(`OB/IFVG upd DB: ${(e as Error).message}`);
+        }
+      },
+      onClose(trade: ClosedObIfvgTrade) {
+        try {
+          store.closeObIfvgTrade(trade.id, {
+            remaining_qty_tao: 0,
+            stop_price: trade.initialStopPrice,
+            tp1_hit: trade.tp1Hit,
+            tp2_hit: trade.tp2Hit,
+            tp3_hit: trade.tp3Hit,
+            risk_free_armed: trade.riskFreeArmed,
+            exit_ts: trade.exitTs,
+            avg_exit_price: trade.avgExitPrice,
+            exit_reason: trade.exitReason,
+            gross_usdt: trade.grossUsdt,
+            fees_usdt: trade.feesUsdt,
+            net_usdt: trade.netUsdt,
+            net_pct: trade.netPct,
+            r_multiple: trade.rMultiple,
+            fills_json: JSON.stringify(trade.fills),
+          });
+        } catch (e) {
+          pushErr(`OB/IFVG close DB: ${(e as Error).message}`);
+        }
+      },
+    });
+    obIfvgEngines.set(cfg.botId, engine);
+  }
+
+  let cur5mBar: CandleRow | null = null;
+  let cur15mBar: CandleRow | null = null;
+
+  function syncObIfvgSnapshots() {
+    const px = state.bid > 0 ? state.bid : state.taoPrice;
+    state.obIfvgBots = BOT_SPECS.map(s => obIfvgEngines.get(`${s.tf}-${s.version}` as BotId)!.snapshot(px));
+  }
+
+  function restoreObIfvgFromDb() {
+    for (const [botId, engine] of obIfvgEngines.entries()) {
+      const rows = store.getObIfvgTrades(500, botId);
+      let realizedNetUsdt = 0, tradesCount = 0, winsCount = 0, lossesCount = 0, beCount = 0;
+      let tp1Hits = 0, tp2Hits = 0, tp3Hits = 0;
+      let openPos: OpenObIfvgPosition | null = null;
+      for (const r of rows) {
+        if (r.tp1_hit) tp1Hits++;
+        if (r.tp2_hit) tp2Hits++;
+        if (r.tp3_hit) tp3Hits++;
+        if (r.status === 'OPEN' && !openPos) {
+          let fills: OpenObIfvgPosition['fills'] = [];
+          try { fills = JSON.parse(String(r.fills_json || '[]')); } catch {}
+          openPos = {
+            id: String(r.trade_uid),
+            dbId: Number(r.id),
+            botId,
+            timeframe: String(r.timeframe) as ObIfvgTimeframe,
+            version: String(r.version) as ObIfvgVersion,
+            entryTs: Number(r.entry_ts),
+            entryPrice: Number(r.entry_price),
+            initialQtyTao: Number(r.initial_qty_tao),
+            remainingQtyTao: Number(r.remaining_qty_tao),
+            initialNotionalUsdt: Number(r.initial_notional_usdt),
+            entryFeeUsdt: Number(r.fees_usdt),
+            initialStopPrice: Number(r.initial_stop_price),
+            stopPrice: Number(r.stop_price),
+            riskPerTao: Number(r.risk_per_tao),
+            riskPct: Number(r.risk_pct),
+            tp1Price: Number(r.tp1_price),
+            tp2Price: Number(r.tp2_price),
+            tp3Price: Number(r.tp3_price),
+            tp1Hit: Boolean(r.tp1_hit),
+            tp2Hit: Boolean(r.tp2_hit),
+            tp3Hit: Boolean(r.tp3_hit),
+            riskFreeArmed: Boolean(r.risk_free_armed),
+            realizedGrossUsdt: Number(r.gross_usdt),
+            realizedFeesUsdt: Number(r.fees_usdt),
+            realizedNetUsdt: Number(r.net_usdt),
+            obLow: Number(r.ob_low),
+            obHigh: Number(r.ob_high),
+            ifvgLow: Number(r.ifvg_low),
+            ifvgHigh: Number(r.ifvg_high),
+            fills,
+            notes: String(r.notes || ''),
+          };
+        } else if (r.status === 'CLOSED') {
+          tradesCount++;
+          const net = Number(r.net_usdt || 0);
+          realizedNetUsdt += net;
+          if (net > 0.01) winsCount++;
+          else if (net < -0.01) lossesCount++;
+          else beCount++;
+        }
+      }
+      engine.restoreStats({ realizedNetUsdt, tradesCount, winsCount, lossesCount, beCount, tp1Hits, tp2Hits, tp3Hits, openPos });
+    }
+  }
+
+  function warmupObIfvgEngines() {
+    restoreObIfvgFromDb();
+    // Use stored 5m / 15m candles (or aggregate from recent 1m bars if sparse)
+    let bars5m = store.getCandles('TAOUSDT', '5m', 240);
+    let bars15m = store.getCandles('TAOUSDT', '15m', 200);
+    if (bars5m.length < 40) {
+      bars5m = aggregateCandles(store.getCandles('TAOUSDT', '1m', 1500), 5);
+    }
+    if (bars15m.length < 40) {
+      bars15m = aggregateCandles(store.getCandles('TAOUSDT', '1m', 3500), 15);
+    }
+    const nowBucket5 = Math.floor(Date.now() / (5 * 60_000)) * (5 * 60_000);
+    const nowBucket15 = Math.floor(Date.now() / (15 * 60_000)) * (15 * 60_000);
+    const closed5m = bars5m.filter(b => b.open_time < nowBucket5);
+    const closed15m = bars15m.filter(b => b.open_time < nowBucket15);
+    cur5mBar = bars5m.find(b => b.open_time === nowBucket5) ?? null;
+    cur15mBar = bars15m.find(b => b.open_time === nowBucket15) ?? null;
+
+    obIfvgEngines.get('5m-V1')!.warmup(closed5m);
+    obIfvgEngines.get('5m-V2')!.warmup(closed5m);
+    obIfvgEngines.get('15m-V1')!.warmup(closed15m);
+    obIfvgEngines.get('15m-V2')!.warmup(closed15m);
+    syncObIfvgSnapshots();
+  }
+
+  function feedClosed1mToObIfvg(bar1m: CandleRow) {
+    // 5m rollup
+    const b5 = Math.floor(bar1m.open_time / (5 * 60_000)) * (5 * 60_000);
+    if (!cur5mBar || cur5mBar.open_time !== b5) {
+      if (cur5mBar) {
+        store.upsertCandles([cur5mBar]);
+        obIfvgEngines.get('5m-V1')!.onClosedBar(cur5mBar);
+        obIfvgEngines.get('5m-V2')!.onClosedBar(cur5mBar);
+      }
+      cur5mBar = { ...bar1m, timeframe: '5m', open_time: b5 };
+    } else {
+      if (bar1m.high > cur5mBar.high) cur5mBar.high = bar1m.high;
+      if (bar1m.low < cur5mBar.low) cur5mBar.low = bar1m.low;
+      cur5mBar.close = bar1m.close;
+      cur5mBar.volume += bar1m.volume;
+      cur5mBar.quote_volume += bar1m.quote_volume;
+      cur5mBar.trades += bar1m.trades;
+      cur5mBar.taker_buy_base += bar1m.taker_buy_base;
+      cur5mBar.taker_buy_quote += bar1m.taker_buy_quote;
+    }
+    // Check if this 1m bar is the final minute of its 5m bucket (e.g. :04, :09, :14...)
+    if ((bar1m.open_time + 60_000) % (5 * 60_000) === 0 && cur5mBar) {
+      store.upsertCandles([cur5mBar]);
+      obIfvgEngines.get('5m-V1')!.onClosedBar(cur5mBar);
+      obIfvgEngines.get('5m-V2')!.onClosedBar(cur5mBar);
+      cur5mBar = null;
+    }
+
+    // 15m rollup
+    const b15 = Math.floor(bar1m.open_time / (15 * 60_000)) * (15 * 60_000);
+    if (!cur15mBar || cur15mBar.open_time !== b15) {
+      if (cur15mBar) {
+        store.upsertCandles([cur15mBar]);
+        obIfvgEngines.get('15m-V1')!.onClosedBar(cur15mBar);
+        obIfvgEngines.get('15m-V2')!.onClosedBar(cur15mBar);
+      }
+      cur15mBar = { ...bar1m, timeframe: '15m', open_time: b15 };
+    } else {
+      if (bar1m.high > cur15mBar.high) cur15mBar.high = bar1m.high;
+      if (bar1m.low < cur15mBar.low) cur15mBar.low = bar1m.low;
+      cur15mBar.close = bar1m.close;
+      cur15mBar.volume += bar1m.volume;
+      cur15mBar.quote_volume += bar1m.quote_volume;
+      cur15mBar.trades += bar1m.trades;
+      cur15mBar.taker_buy_base += bar1m.taker_buy_base;
+      cur15mBar.taker_buy_quote += bar1m.taker_buy_quote;
+    }
+    if ((bar1m.open_time + 60_000) % (15 * 60_000) === 0 && cur15mBar) {
+      store.upsertCandles([cur15mBar]);
+      obIfvgEngines.get('15m-V1')!.onClosedBar(cur15mBar);
+      obIfvgEngines.get('15m-V2')!.onClosedBar(cur15mBar);
+      cur15mBar = null;
+    }
+    syncObIfvgSnapshots();
+  }
+
+  function controlObIfvgBot(action: string, botId?: string, patch?: Partial<ObIfvgConfig> & { enabled?: boolean }) {
+    const targets = botId && obIfvgEngines.has(botId as BotId)
+      ? [botId as BotId]
+      : (botId === 'ALL' ? [...obIfvgEngines.keys()] : []);
+    if (!targets.length) return { ok: false, error: `Unknown botId: ${botId}` };
+    for (const id of targets) {
+      const eng = obIfvgEngines.get(id)!;
+      if (action === 'toggle' || action === 'enable' || action === 'disable') {
+        eng.enabled = action === 'enable' ? true : (action === 'disable' ? false : !eng.enabled);
+      } else if (action === 'close') {
+        const px = state.bid > 0 ? state.bid : state.taoPrice;
+        if (px > 0) eng.manualClose(px, Date.now(), 'MANUAL_CLOSE');
+      } else if (action === 'reset') {
+        store.clearObIfvgTrades(id);
+        eng.reset(true);
+      } else if (action === 'config' && patch) {
+        if (typeof patch.enabled === 'boolean') eng.enabled = patch.enabled;
+        if (Number.isFinite(patch.allocationPct)) eng.config.allocationPct = Math.min(1, Math.max(0.05, Number(patch.allocationPct)));
+        if (Number.isFinite(patch.feeSidePct)) eng.config.feeSidePct = Math.min(0.5, Math.max(0, Number(patch.feeSidePct)));
+        if (Number.isFinite(patch.tp1Pct)) eng.config.tp1Pct = Math.min(0.9, Math.max(0.1, Number(patch.tp1Pct)));
+        if (Number.isFinite(patch.tp2Pct)) eng.config.tp2Pct = Math.min(0.9, Math.max(0, Number(patch.tp2Pct)));
+        if (typeof patch.feeAdjustedBe === 'boolean') eng.config.feeAdjustedBe = patch.feeAdjustedBe;
+        if (Number.isFinite(patch.minRiskPct)) eng.config.minRiskPct = Math.max(0.05, Math.min(2, Number(patch.minRiskPct)));
+        if (Number.isFinite(patch.maxRiskPct)) eng.config.maxRiskPct = Math.max(0.5, Math.min(10, Number(patch.maxRiskPct)));
+      } else {
+        return { ok: false, error: `Unknown action: ${action}` };
+      }
+    }
+    syncObIfvgSnapshots();
+    onUpdate();
+    return { ok: true, bots: state.obIfvgBots };
+  }
 
   let cvdWindowStart = Math.floor(Date.now() / 60_000) * 60_000;
   let cvdAccum = 0;
@@ -217,12 +519,50 @@ export function startCollector(
     state.errors = [entry, ...state.errors].slice(0, 8);
   };
 
+  let lastPaperExitTs = 0;
+
+  function loadPersistedPaperConfig() {
+    const saved = store.getKv<Partial<LiveState['paper']>>('paper_bot_config');
+    if (!saved) return;
+    if (typeof saved.autoEnabled === 'boolean') state.paper.autoEnabled = saved.autoEnabled;
+    if (saved.mode === 'SMART' || saved.mode === 'ACTIVE') state.paper.mode = saved.mode;
+    if (Number.isFinite(saved.tradeSizePct)) state.paper.tradeSizePct = Math.max(5, Math.min(100, Number(saved.tradeSizePct)));
+    if (Number.isFinite(saved.startUsdt) && Number(saved.startUsdt) >= 10) state.paper.startUsdt = Number(saved.startUsdt);
+    if (Number.isFinite(saved.feeRtPct)) state.paper.feeRtPct = Math.max(0, Math.min(1, Number(saved.feeRtPct)));
+    if (Number.isFinite(saved.flushThresholdPct)) state.paper.flushThresholdPct = Math.min(-0.1, Number(saved.flushThresholdPct));
+    if (Number.isFinite(saved.btcFlushThresholdPct)) state.paper.btcFlushThresholdPct = Math.min(-0.1, Number(saved.btcFlushThresholdPct));
+    if (Number.isFinite(saved.holdMinutes)) state.paper.holdMinutes = Math.max(1, Math.min(240, Math.round(Number(saved.holdMinutes))));
+    if (Number.isFinite(saved.tpPct)) state.paper.tpPct = Math.max(0, Math.min(20, Number(saved.tpPct)));
+    if (Number.isFinite(saved.slPct)) state.paper.slPct = Math.max(0, Math.min(20, Number(saved.slPct)));
+    if (Number.isFinite(saved.maxDailyLossUsdt) && Number(saved.maxDailyLossUsdt) >= 1) state.paper.maxDailyLossUsdt = Number(saved.maxDailyLossUsdt);
+  }
+
+  function persistPaperConfig() {
+    store.setKv('paper_bot_config', {
+      autoEnabled: state.paper.autoEnabled,
+      mode: state.paper.mode,
+      tradeSizePct: state.paper.tradeSizePct,
+      startUsdt: state.paper.startUsdt,
+      feeRtPct: state.paper.feeRtPct,
+      flushThresholdPct: state.paper.flushThresholdPct,
+      btcFlushThresholdPct: state.paper.btcFlushThresholdPct,
+      holdMinutes: state.paper.holdMinutes,
+      tpPct: state.paper.tpPct,
+      slPct: state.paper.slPct,
+      maxDailyLossUsdt: state.paper.maxDailyLossUsdt,
+    });
+  }
+
+  loadPersistedPaperConfig();
+
   function recomputePaperSummary() {
     const trades = store.getPaperTrades(500);
     const dayStart = new Date().setUTCHours(0, 0, 0, 0);
     let realized = 0;
+    let totalFees = 0;
     let dailyPnl = 0;
     let wins = 0;
+    let losses = 0;
     let closedCount = 0;
     let openRow: (typeof trades)[number] | null = null;
     for (const t of trades) {
@@ -230,15 +570,20 @@ export function startCollector(
       if (t.status === 'CLOSED') {
         closedCount++;
         const pnl = t.net_usdt ?? 0;
+        const feeUsd = t.notional_usdt * (t.fee_rt_pct / 100);
         realized += pnl;
+        totalFees += feeUsd;
         if ((t.exit_ts ?? 0) >= dayStart) dailyPnl += pnl;
+        if ((t.exit_ts ?? 0) > lastPaperExitTs) lastPaperExitTs = t.exit_ts ?? 0;
         if (pnl > 0) wins++;
+        else losses++;
       }
     }
     state.paper.realizedPnlUsdt = realized;
+    state.paper.totalFeesUsdt = totalFees;
     state.paper.dailyPnlUsdt = dailyPnl;
-    state.paper.halted = dailyPnl <= -state.paper.maxDailyLossUsdt;
-    state.paper.equityUsdt = state.paper.startUsdt + realized;
+    state.paper.halted = state.paper.mode === 'SMART' && dailyPnl <= -state.paper.maxDailyLossUsdt;
+    state.paper.equityUsdt = Math.max(0, state.paper.startUsdt + realized);
     state.paper.openPositionId = openRow?.id ?? null;
     state.paper.openEntryPrice = openRow?.entry_price ?? null;
     state.paper.openEntryTs = openRow?.entry_ts ?? null;
@@ -247,6 +592,7 @@ export function startCollector(
     state.paper.freeUsdt = Math.max(0, state.paper.equityUsdt - state.paper.openNotionalUsdt);
     state.paper.tradesCount = closedCount;
     state.paper.winsCount = wins;
+    state.paper.lossesCount = losses;
     updateUnrealized();
   }
 
@@ -254,6 +600,9 @@ export function startCollector(
     if (!state.paper.openPositionId || !state.paper.openEntryPrice) {
       state.paper.unrealizedPnlUsdt = 0;
       state.paper.unrealizedPct = 0;
+      state.paper.liveBalanceUsdt = state.paper.equityUsdt;
+      state.paper.totalPnlUsdt = state.paper.equityUsdt - state.paper.startUsdt;
+      state.paper.totalPnlPct = state.paper.startUsdt > 0 ? (state.paper.totalPnlUsdt / state.paper.startUsdt) * 100 : 0;
       return;
     }
     const open = store.getPaperTrades(20).find(t => t.id === state.paper.openPositionId);
@@ -264,6 +613,9 @@ export function startCollector(
     const netPct = grossPct - state.paper.feeRtPct;
     state.paper.unrealizedPct = netPct;
     state.paper.unrealizedPnlUsdt = notional * (netPct / 100);
+    state.paper.liveBalanceUsdt = state.paper.equityUsdt + state.paper.unrealizedPnlUsdt;
+    state.paper.totalPnlUsdt = state.paper.liveBalanceUsdt - state.paper.startUsdt;
+    state.paper.totalPnlPct = state.paper.startUsdt > 0 ? (state.paper.totalPnlUsdt / state.paper.startUsdt) * 100 : 0;
   }
 
   function checkLiveBarriers() {
@@ -413,13 +765,27 @@ export function startCollector(
 
   function updatePaperConfig(patch: Partial<LiveState['paper']>) {
     if (typeof patch.autoEnabled === 'boolean') state.paper.autoEnabled = patch.autoEnabled;
+    if (patch.mode === 'SMART' || patch.mode === 'ACTIVE') {
+      state.paper.mode = patch.mode;
+      state.paper.armedKnife = null;
+      state.paper.lastDecision = patch.mode === 'ACTIVE'
+        ? `ACTIVE Mock Mode ON — trading ${state.paper.tradeSizePct}% of $${state.paper.equityUsdt.toFixed(2)} balance on live 1m setups`
+        : 'SMART Mode ON — waiting for panic flush or BUY ≥ 60%';
+    }
+    if (Number.isFinite(patch.tradeSizePct)) state.paper.tradeSizePct = Math.max(5, Math.min(100, Number(patch.tradeSizePct)));
+    if (Number.isFinite(patch.startUsdt) && Number(patch.startUsdt) >= 10) {
+      state.paper.startUsdt = Number(patch.startUsdt);
+      recomputePaperSummary();
+    }
     if (Number.isFinite(patch.flushThresholdPct)) state.paper.flushThresholdPct = Math.min(-0.1, Number(patch.flushThresholdPct));
     if (Number.isFinite(patch.btcFlushThresholdPct)) state.paper.btcFlushThresholdPct = Math.min(-0.1, Number(patch.btcFlushThresholdPct));
     if (Number.isFinite(patch.holdMinutes)) state.paper.holdMinutes = Math.max(1, Math.min(240, Math.round(Number(patch.holdMinutes))));
     if (Number.isFinite(patch.feeRtPct)) state.paper.feeRtPct = Math.max(0, Math.min(1, Number(patch.feeRtPct)));
     if (Number.isFinite(patch.tpPct)) state.paper.tpPct = Math.max(0, Math.min(20, Number(patch.tpPct)));
     if (Number.isFinite(patch.slPct)) state.paper.slPct = Math.max(0, Math.min(20, Number(patch.slPct)));
-    updateUnrealized();
+    if (Number.isFinite(patch.maxDailyLossUsdt) && Number(patch.maxDailyLossUsdt) >= 1) state.paper.maxDailyLossUsdt = Number(patch.maxDailyLossUsdt);
+    persistPaperConfig();
+    recomputePaperSummary();
     onUpdate();
     return state.paper;
   }
@@ -659,7 +1025,61 @@ export function startCollector(
       return;
     }
 
-    // Dynamic smart position sizing out of the $1,000 mock wallet (never all-in!)
+    // --- ACTIVE Mock Trading Mode (cycles live mock trades regularly so balance/P&L updates!) ---
+    if (state.paper.mode === 'ACTIVE') {
+      const sinceExitMs = Date.now() - lastPaperExitTs;
+      if (sinceExitMs < 45_000) {
+        state.paper.lastDecision = `ACTIVE cooldown (${Math.ceil((45_000 - sinceExitMs) / 1000)}s) · Balance $${state.paper.equityUsdt.toFixed(2)}`;
+        return;
+      }
+      const buyPct = state.readiness?.buyPct ?? 0;
+      const tech = computeLiveTechnicals();
+      let activeTrig: string | null = null;
+      if (retPct <= -0.15) activeTrig = `ACTIVE_FLUSH_${retPct.toFixed(2)}%`;
+      else if (retPct <= -0.05 && ((state.normOfi ?? 0) >= 0 || state.imbalance20 >= 0.05)) activeTrig = `ACTIVE_DIP_OFI`;
+      else if (retPct >= 0.08 && state.takerBuyPct1m >= 52) activeTrig = `ACTIVE_MOMO_+${retPct.toFixed(2)}%`;
+      else if (buyPct >= 50 || tech.rsi14 <= 45) activeTrig = `ACTIVE_RSI_${tech.rsi14.toFixed(0)}`;
+      else if (sinceExitMs >= 120_000 && state.spreadPct <= 0.08) activeTrig = `ACTIVE_SCALP`;
+
+      if (activeTrig) {
+        const sizePct = state.paper.tradeSizePct / 100;
+        const rawPrice = state.ask > 0 ? state.ask : closedBar.close;
+        const targetNotional = Math.max(5, Math.min(state.paper.equityUsdt, state.paper.equityUsdt * sizePct));
+        let entryPrice = rawPrice;
+        if (lastAsks.length > 0 && rawPrice > 0) {
+          try {
+            const sw = sweep('BUY', lastAsks, targetNotional / rawPrice);
+            if (sw.vwap) entryPrice = sw.vwap;
+          } catch {}
+        }
+        const qty = Math.floor((targetNotional / entryPrice) * 10_000) / 10_000;
+        const actualNotional = qty * entryPrice;
+        if (actualNotional < 5 || qty <= 0) {
+          state.paper.lastDecision = `ACTIVE SKIPPED — balance $${state.paper.equityUsdt.toFixed(2)} below $5.00 min trade`;
+          return;
+        }
+        store.openPaperTrade({
+          trigger_type: activeTrig,
+          signal_ts: Date.now(),
+          entry_ts: Date.now(),
+          entry_price: entryPrice,
+          qty_tao: qty,
+          notional_usdt: actualNotional,
+          fee_rt_pct: state.paper.feeRtPct,
+          hold_target_min: state.paper.holdMinutes,
+          notes: `ACTIVE ${state.paper.tradeSizePct}% of $${state.paper.equityUsdt.toFixed(2)} · rsi=${tech.rsi14.toFixed(0)} · ofi=${state.normOfi?.toFixed(2) ?? 'n/a'}`,
+        });
+        state.paper.peakGrossPct = 0;
+        state.paper.lastDecision = `ACTIVE BUY ${qty.toFixed(4)} TAO ($${actualNotional.toFixed(2)}) @ $${entryPrice.toFixed(2)} [${activeTrig}]`;
+        recomputePaperSummary();
+        onUpdate();
+      } else {
+        state.paper.lastDecision = `ACTIVE scanning — waiting for 1m tick/setup (Balance $${state.paper.equityUsdt.toFixed(2)})`;
+      }
+      return;
+    }
+
+    // --- SMART Mode: Dynamic smart position sizing out of the wallet (never all-in!) ---
     let trigger: string | null = null;
     let sizePct = 0;
     const buyPct = state.readiness?.buyPct ?? 0;
@@ -700,11 +1120,18 @@ export function startCollector(
     }
   }
 
-  function resetPaperWallet() {
+  function resetPaperWallet(newStartUsdt?: number) {
     store.clearPaperTrades();
+    if (Number.isFinite(newStartUsdt) && Number(newStartUsdt) >= 10) {
+      state.paper.startUsdt = Number(newStartUsdt);
+      persistPaperConfig();
+    }
+    lastPaperExitTs = 0;
     state.paper.armedKnife = null;
     state.paper.peakGrossPct = 0;
-    state.paper.lastDecision = 'Reset $1,000.00 wallet — watching with Falling-Knife Gate + Trailing Stop';
+    state.paper.lastDecision = state.paper.mode === 'ACTIVE'
+      ? `Reset $${state.paper.startUsdt.toFixed(2)} wallet — ACTIVE mode ready to trade`
+      : `Reset $${state.paper.startUsdt.toFixed(2)} wallet — SMART mode watching with Falling-Knife Gate`;
     recomputePaperSummary();
     onUpdate();
     return state.paper;
@@ -834,6 +1261,10 @@ export function startCollector(
             updateUnrealized();
             checkLiveBarriers();
             tryExecuteArmedKnife();
+            for (const eng of obIfvgEngines.values()) {
+              eng.onTick((bid + ask) / 2, now, bid, ask);
+            }
+            syncObIfvgSnapshots();
           }
         } else if (stream === 'taousdt@depth20@1000ms') {
           const bids = (d.bids as Array<[string, string]>) || [];
@@ -912,6 +1343,7 @@ export function startCollector(
           if (Boolean(k.x)) {
             store.upsertCandles([row]);
             evaluatePaperSignals(row);
+            feedClosed1mToObIfvg(row);
           }
         } else if (stream === 'btcusdt@kline_1m') {
           const k = d.k as Record<string, string | number | boolean>;
@@ -1020,6 +1452,7 @@ export function startCollector(
     checkLiveBarriers();
     settleDuePredictions();
     refreshReadiness();
+    syncObIfvgSnapshots();
     onUpdate();
   }, 15_000);
 
@@ -1032,6 +1465,7 @@ export function startCollector(
 
   (async () => {
     await Promise.allSettled([backfillInitial(), pollRestFast(), pollSentiment(), pollNews(), pollAccount()]);
+    warmupObIfvgEngines();
     refreshReadiness();
     connectSpotWs();
     connectLiqWs();
@@ -1048,6 +1482,8 @@ export function startCollector(
     resetPaperWallet,
     recordPrediction,
     updateMockBotConfig,
+    controlObIfvgBot,
+    getObIfvgBarInfo() { return { cur5mBar, cur15mBar }; },
     stop() {
       stopped = true;
       clearInterval(bookTimer);

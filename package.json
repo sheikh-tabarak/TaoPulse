@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node src/server.ts",
     "dev": "node --watch src/server.ts",
-    "import:history": "node src/import_history.mjs"
+    "import:history": "node src/import_history.mjs",
+    "backtest:ob-ifvg": "node src/ob_ifvg_backtest.ts"
   },
   "engines": {
     "node": ">=22.13.0"

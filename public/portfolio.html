@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TaoPulse · Portfolio &amp; Trade History</title>
+  <style>
+    :root {
+      --bg: #070a0f;
+      --bg-card: rgba(16, 22, 33, 0.88);
+      --bg-soft: rgba(24, 32, 48, 0.72);
+      --border: rgba(148, 163, 184, 0.14);
+      --border-hi: rgba(59, 130, 246, 0.42);
+      --text: #f1f5f9;
+      --muted: #8b9bb4;
+      --green: #10d88b;
+      --red: #f4475a;
+      --amber: #f5a623;
+      --blue: #3b82f6;
+      --purple: #8b5cf6;
+      --cyan: #06b6d4;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+      background:
+        radial-gradient(900px 420px at 14% -4%, rgba(16, 216, 139, 0.10), transparent 60%),
+        radial-gradient(760px 380px at 88% 4%, rgba(59, 130, 246, 0.12), transparent 62%),
+        var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .wrap { max-width: 1380px; margin: 0 auto; padding: 18px 20px 40px; }
+
+    /* Top Nav */
+    nav {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      padding: 12px 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      backdrop-filter: blur(12px);
+      margin-bottom: 18px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .logo {
+      font-size: 17px; font-weight: 800; letter-spacing: 0.3px;
+      background: linear-gradient(90deg, #60a5fa, #10d88b);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .nav-links { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .nav-btn, button, select, input {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 12px; border-radius: 9px; font-size: 12px; font-weight: 600;
+      background: var(--bg-soft); color: var(--text); border: 1px solid var(--border);
+      text-decoration: none; cursor: pointer; transition: all 0.15s ease;
+    }
+    input { cursor: text; font-weight: 500; }
+    .nav-btn:hover, button:hover, select:hover { border-color: var(--border-hi); transform: translateY(-1px); }
+    .nav-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .live-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+      border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: rgba(16, 216, 139, 0.10); border: 1px solid rgba(16, 216, 139, 0.32); color: var(--green);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); animation: pulse 1.8s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    .up { color: var(--green); }
+    .down { color: var(--red); }
+    .warn { color: var(--amber); }
+    .muted { color: var(--muted); }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* Hero + Fancy Portfolio Side-by-Side */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr);
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 980px) { .hero-grid { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 24px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.32);
+    }
+
+    /* Big Number Card */
+    .balance-card {
+      position: relative;
+      overflow: hidden;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+    }
+    .balance-card::before {
+      content: "";
+      position: absolute; right: -80px; top: -80px; width: 260px; height: 260px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(16, 216, 139, 0.16), transparent 68%);
+      pointer-events: none;
+    }
+    .balance-card.loss::before {
+      background: radial-gradient(circle, rgba(244, 71, 90, 0.16), transparent 68%);
+    }
+    .eyebrow {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 1.1px;
+      color: var(--muted); font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .big-balance {
+      font-size: clamp(48px, 6.8vw, 82px);
+      font-weight: 900;
+      letter-spacing: -2.2px;
+      line-height: 1.02;
+      margin: 6px 0 8px;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 8px 34px rgba(16, 216, 139, 0.16);
+    }
+    .big-balance .cents { font-size: 0.52em; opacity: 0.72; font-weight: 700; letter-spacing: -0.5px; }
+    .pnl-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 13px; border-radius: 999px; font-size: 14px; font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .pnl-chip.pos { background: rgba(16, 216, 139, 0.13); border: 1px solid rgba(16, 216, 139, 0.36); color: var(--green); }
+    .pnl-chip.neg { background: rgba(244, 71, 90, 0.13); border: 1px solid rgba(244, 71, 90, 0.36); color: var(--red); }
+
+    .mini-stats {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+    }
+    @media (max-width: 640px) { .mini-stats { grid-template-columns: repeat(2, 1fr); } }
+    .mini {
+      background: rgba(11, 16, 26, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .mini-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+    .mini-val { font-size: 16px; font-weight: 800; margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .mini-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    .ctrl-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding-top: 12px; border-top: 1px solid var(--border);
+    }
+    .bot-status-line {
+      font-size: 12px; color: var(--amber); font-weight: 600;
+      background: rgba(245, 166, 35, 0.08); border: 1px solid rgba(245, 166, 35, 0.22);
+      padding: 6px 11px; border-radius: 9px;
+    }
+
+    /* Fancy Portfolio Section */
+    .portfolio-card { display: flex; flex-direction: column; gap: 14px; }
+    .portfolio-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .alloc-row { display: grid; grid-template-columns: 148px 1fr; gap: 16px; align-items: center; }
+    @media (max-width: 520px) { .alloc-row { grid-template-columns: 1fr; justify-items: center; } }
+    .donut-wrap { position: relative; width: 144px; height: 144px; }
+    .donut-center {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center; pointer-events: none;
+    }
+    .donut-center .dc-num { font-size: 20px; font-weight: 800; }
+    .donut-center .dc-lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); }
+
+    .holding-list { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+    .holding {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px;
+      background: rgba(11, 16, 26, 0.78);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .holding:hover { border-color: var(--border-hi); transform: translateX(2px); }
+    .h-left { display: flex; align-items: center; gap: 11px; }
+    .coin-icon {
+      width: 38px; height: 38px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 13px; color: #fff; flex-shrink: 0;
+    }
+    .coin-icon.usdt { background: linear-gradient(135deg, #0d9488, #10d88b); box-shadow: 0 0 18px rgba(16, 216, 139, 0.25); }
+    .coin-icon.tao { background: linear-gradient(135deg, #3b82f6, #8b5cf6); box-shadow: 0 0 18px rgba(139, 92, 246, 0.30); }
+    .h-name { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
+    .h-sub { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .h-right { text-align: right; font-variant-numeric: tabular-nums; }
+    .h-val { font-size: 15px; font-weight: 800; }
+    .h-pct { font-size: 11px; color: var(--muted); }
+    .bar-track { height: 5px; background: rgba(148, 163, 184, 0.14); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .bar-fill { height: 100%; border-radius: 99px; transition: width 0.35s ease; }
+
+    /* Trade History Table */
+    .hist-head {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      margin-bottom: 14px;
+    }
+    .filters { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .chip-btn {
+      padding: 5px 11px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: var(--bg-soft); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+    }
+    .chip-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.10); vertical-align: middle; }
+    th {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--muted); font-weight: 700;
+      position: sticky; top: 0; background: #101621; z-index: 1;
+    }
+    tbody tr:hover { background: rgba(59, 130, 246, 0.06); }
+    tr.open-row { background: rgba(245, 166, 35, 0.07); }
+    .badge {
+      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px;
+      font-size: 10px; font-weight: 800; letter-spacing: 0.3px;
+      background: rgba(148, 163, 184, 0.12); border: 1px solid var(--border); color: var(--text);
+      white-space: nowrap;
+    }
+    .badge.num-b { color: #60a5fa; border-color: rgba(59, 130, 246, 0.42); background: rgba(59, 130, 246, 0.10); }
+    .badge.win { color: var(--green); border-color: rgba(16, 216, 139, 0.38); background: rgba(16, 216, 139, 0.10); }
+    .badge.loss { color: var(--red); border-color: rgba(244, 71, 90, 0.38); background: rgba(244, 71, 90, 0.10); }
+    .badge.open { color: var(--amber); border-color: rgba(245, 166, 35, 0.42); background: rgba(245, 166, 35, 0.10); }
+    .badge.coin { color: #c4b5fd; border-color: rgba(139, 92, 246, 0.38); background: rgba(139, 92, 246, 0.10); }
+
+    .modal-bar {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <div class="brand">
+      <span class="logo">TaoPulse</span>
+      <span class="live-pill"><span class="dot"></span> <span id="liveTicker">TAO $--</span></span>
+      <span class="badge" id="modeBadge">MODE: --</span>
+    </div>
+    <div class="nav-links">
+      <a class="nav-btn" href="/">← Trading Dashboard</a>
+      <a class="nav-btn active" href="/portfolio">Portfolio &amp; History</a>
+      <button onclick="window.location.href='/api/export?table=paper_trades'">Export CSV</button>
+    </div>
+  </nav>
+
+  <!-- HERO: HUGE BALANCE NUMBER + FANCY ACTIVE PORTFOLIO -->
+  <section class="hero-grid">
+    <div class="card balance-card" id="balanceCard">
+      <div>
+        <div class="eyebrow">
+          <span>Total Mock Portfolio Balance</span>
+          <span class="badge" id="autoStateBadge">AUTO</span>
+        </div>
+        <div class="big-balance num" id="bigBalance">$1,000<span class="cents">.00</span></div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="pnl-chip pos" id="pnlChip">+$0.00 (+0.00%)</span>
+          <span class="muted num" style="font-size:12px;" id="unrealLine">Realized: $0.00 · Unrealized: $0.00</span>
+        </div>
+      </div>
+
+      <div class="mini-stats">
+        <div class="mini">
+          <div class="mini-lbl">Start Balance</div>
+          <div class="mini-val" id="stStart">$1,000.00</div>
+          <div class="mini-sub">Initial deposit</div>
+        </div>
+        <div class="mini">
+          <div class="mini-lbl">Total Trades</div>
+          <div class="mini-val" id="stTrades">0</div>
+          <div class="mini-sub" id="stWL">0W / 0L</div>
+        </div>
+        <div class="mini">
+          <div class="mini-lbl">Win Rate</div>
+          <div class="mini-val" id="stWinRate">--%</div>
+          <div class="mini-sub" id="stFees">Fees: $0.00</div>
+        </div>
+        <div class="mini">
+          <div class="mini-lbl">Next Trade Size</div>
+          <div class="mini-val" id="stNextSize">$250.00</div>
+          <div class="mini-sub" id="stSizePct">25% of balance</div>
+        </div>
+      </div>
+
+      <div class="ctrl-bar">
+        <div class="bot-status-line" id="botDecision">Connecting to live bot...</div>
+        <div class="modal-bar">
+          <input id="inpStart" type="number" min="10" step="50" value="1000" style="width:94px;" title="Starting balance ($)" />
+          <button onclick="resetWallet()" style="color:var(--muted);">Reset $</button>
+          <select id="selMode" onchange="updateMode()">
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="SMART">SMART</option>
+          </select>
+          <button onclick="toggleAuto()" id="btnToggleAuto">Pause</button>
+          <button onclick="buyNow()" style="background:rgba(16,216,139,0.16);border-color:rgba(16,216,139,0.45);color:var(--green);">+ Buy Now</button>
+          <button onclick="closeNow()" id="btnCloseNow" style="display:none;background:rgba(244,71,90,0.16);border-color:rgba(244,71,90,0.45);color:var(--red);">Close Open</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card portfolio-card">
+      <div class="portfolio-top">
+        <div>
+          <div class="eyebrow">Active Portfolio</div>
+          <div style="font-size:16px;font-weight:800;margin-top:2px;">Owned Coins &amp; Allocation</div>
+        </div>
+        <span class="badge coin" id="activeCountBadge">1 Active Asset</span>
+      </div>
+
+      <div class="alloc-row">
+        <div class="donut-wrap">
+          <svg viewBox="0 0 120 120" width="144" height="144" id="donutSvg">
+            <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="14"></circle>
+            <circle id="segUsdt" cx="60" cy="60" r="48" fill="none" stroke="#10d88b" stroke-width="14" stroke-dasharray="301.59 301.59" stroke-dashoffset="0" transform="rotate(-90 60 60)" stroke-linecap="butt"></circle>
+            <circle id="segTao" cx="60" cy="60" r="48" fill="none" stroke="#8b5cf6" stroke-width="14" stroke-dasharray="0 301.59" stroke-dashoffset="0" transform="rotate(-90 60 60)" stroke-linecap="butt"></circle>
+          </svg>
+          <div class="donut-center">
+            <div class="dc-num num" id="donutCoins">1</div>
+            <div class="dc-lbl">Assets Held</div>
+          </div>
+        </div>
+
+        <div class="holding-list" id="holdingsList">
+          <div class="muted">Loading owned coins...</div>
+        </div>
+      </div>
+
+      <div id="obMiniSummary" style="margin-top:auto;padding-top:10px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+        <span>OB+IFVG Paper Bots: 4 running</span>
+        <span id="obOpenInfo">0 open positions</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPLETE SEQUENTIAL TRADE HISTORY -->
+  <section class="card">
+    <div class="hist-head">
+      <div>
+        <div class="eyebrow">Complete Ledger</div>
+        <div style="font-size:18px;font-weight:800;margin-top:2px;">
+          Trade History <span class="muted" style="font-size:13px;font-weight:600;" id="histSub">(Trade #1 → #0)</span>
+        </div>
+      </div>
+      <div class="filters">
+        <button class="chip-btn active" data-flt="ALL" onclick="setFilter('ALL')">All</button>
+        <button class="chip-btn" data-flt="OPEN" onclick="setFilter('OPEN')">Open</button>
+        <button class="chip-btn" data-flt="WIN" onclick="setFilter('WIN')">Wins</button>
+        <button class="chip-btn" data-flt="LOSS" onclick="setFilter('LOSS')">Losses</button>
+        <select id="selSource" onchange="renderHistory()" style="padding:5px 9px;font-size:11px;">
+          <option value="PAPER">Main Mock Bot</option>
+          <option value="ALL_BOTS">All Bots (+ OB/IFVG)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Trade #</th>
+            <th>Date &amp; Time</th>
+            <th>Coin</th>
+            <th>Bot / Trigger</th>
+            <th>Quantity</th>
+            <th>Amount ($)</th>
+            <th>Entry → Exit</th>
+            <th>Fee ($)</th>
+            <th>Profit / Loss</th>
+            <th>Balance (Before → After)</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="histBody">
+          <tr><td colspan="11" class="muted">Loading trade history...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const fmt = (n, d = 2) => Number.isFinite(Number(n)) ? Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '--';
+const fmtTime = ts => {
+  if (!ts) return '--';
+  const d = new Date(Number(ts));
+  return d.toLocaleString('en-US', { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+};
+
+let latestData = null;
+let activeFilter = 'ALL';
+let autoEnabled = true;
+
+function setFilter(f) {
+  activeFilter = f;
+  document.querySelectorAll('.chip-btn[data-flt]').forEach(b => b.classList.toggle('active', b.dataset.flt === f));
+  renderHistory();
+}
+
+function renderPortfolio(live) {
+  if (!live || !live.paper) return;
+  const p = live.paper;
+  const taoPrice = Number(live.bid || live.taoPrice || 0);
+  if (taoPrice > 0) $('liveTicker').textContent = `TAO $${fmt(taoPrice, 2)}`;
+
+  autoEnabled = Boolean(p.autoEnabled);
+  $('modeBadge').textContent = `MODE: ${p.mode || 'SMART'}`;
+  $('autoStateBadge').textContent = p.halted ? 'HALTED' : (autoEnabled ? 'AUTO ON' : 'PAUSED');
+  $('btnToggleAuto').textContent = autoEnabled ? 'Pause' : 'Start';
+  if (document.activeElement !== $('selMode') && p.mode) $('selMode').value = p.mode;
+  if (document.activeElement !== $('inpStart')) $('inpStart').value = String(p.startUsdt);
+  $('btnCloseNow').style.display = p.openPositionId ? 'inline-flex' : 'none';
+
+  const bal = Number(p.liveBalanceUsdt ?? p.equityUsdt ?? p.startUsdt);
+  const start = Number(p.startUsdt || 1000);
+  const pnl = Number(p.totalPnlUsdt ?? (bal - start));
+  const pnlPct = start > 0 ? (pnl / start) * 100 : 0;
+
+  const [whole, cents] = fmt(bal, 2).split('.');
+  $('bigBalance').innerHTML = `$${whole}<span class="cents">.${cents}</span>`;
+  $('balanceCard').classList.toggle('loss', pnl < -0.005);
+
+  const chip = $('pnlChip');
+  chip.className = `pnl-chip ${pnl >= 0 ? 'pos' : 'neg'}`;
+  chip.textContent = `${pnl >= 0 ? '+' : '-'}$${fmt(Math.abs(pnl), 2)} (${pnlPct >= 0 ? '+' : ''}${pnlPct.toFixed(2)}%)`;
+  $('unrealLine').textContent = `Realized: ${p.realizedPnlUsdt >= 0 ? '+' : '-'}$${fmt(Math.abs(p.realizedPnlUsdt), 2)} · Unrealized: ${p.unrealizedPnlUsdt >= 0 ? '+' : '-'}$${fmt(Math.abs(p.unrealizedPnlUsdt), 2)}`;
+
+  $('stStart').textContent = `$${fmt(start, 2)}`;
+  const totalTrades = p.tradesCount + (p.openPositionId ? 1 : 0);
+  const losses = p.lossesCount ?? Math.max(0, p.tradesCount - p.winsCount);
+  $('stTrades').textContent = String(totalTrades);
+  $('stWL').textContent = `${p.winsCount}W / ${losses}L${p.openPositionId ? ' · 1 open' : ''}`;
+  $('stWinRate').textContent = p.tradesCount > 0 ? `${((p.winsCount / p.tradesCount) * 100).toFixed(1)}%` : '--%';
+  $('stFees').textContent = `Fees: $${fmt(p.totalFeesUsdt ?? 0, 2)}`;
+  const szPct = Number(p.tradeSizePct ?? 25);
+  $('stNextSize').textContent = `$${fmt((p.equityUsdt * szPct) / 100, 2)}`;
+  $('stSizePct').textContent = `${szPct}% of balance`;
+  $('botDecision').textContent = p.lastDecision || 'Watching live market...';
+
+  // Active Owned Coins (Main Mock Bot)
+  const freeUsdt = Math.max(0, Number(p.freeUsdt ?? p.equityUsdt));
+  const taoQty = Math.max(0, Number(p.openQtyTao || 0));
+  const taoVal = taoQty > 0 && taoPrice > 0 ? taoQty * taoPrice : 0;
+  const totalHoldVal = Math.max(0.01, freeUsdt + taoVal);
+  const usdtShare = (freeUsdt / totalHoldVal) * 100;
+  const taoShare = (taoVal / totalHoldVal) * 100;
+
+  const assets = [];
+  assets.push({
+    symbol: 'USDT',
+    name: 'Tether Cash',
+    cls: 'usdt',
+    color: '#10d88b',
+    qtyTxt: `${fmt(freeUsdt, 2)} USDT`,
+    sub: 'Available buying power',
+    val: freeUsdt,
+    pct: usdtShare,
+    pnlHtml: '',
+  });
+  if (taoQty > 0) {
+    const entry = Number(p.openEntryPrice || taoPrice);
+    const uPnl = Number(p.unrealizedPnlUsdt || 0);
+    const uPct = Number(p.unrealizedPct || 0);
+    assets.push({
+      symbol: 'TAO',
+      name: 'Bittensor',
+      cls: 'tao',
+      color: '#8b5cf6',
+      qtyTxt: `${fmt(taoQty, 4)} TAO`,
+      sub: `Entry $${fmt(entry, 2)} → Live $${fmt(taoPrice, 2)}`,
+      val: taoVal,
+      pct: taoShare,
+      pnlHtml: `<div class="${uPnl >= 0 ? 'up' : 'down'}" style="font-size:11px;font-weight:700;">${uPnl >= 0 ? '+' : '-'}$${fmt(Math.abs(uPnl), 2)} (${uPct >= 0 ? '+' : ''}${uPct.toFixed(2)}%)</div>`,
+    });
+  }
+
+  $('activeCountBadge').textContent = `${assets.length} Active Asset${assets.length === 1 ? '' : 's'}`;
+  $('donutCoins').textContent = String(assets.length);
+
+  // Update SVG Donut (r = 48 -> circumference = 301.59)
+  const C = 2 * Math.PI * 48;
+  const usdtLen = (usdtShare / 100) * C;
+  const taoLen = (taoShare / 100) * C;
+  $('segUsdt').setAttribute('stroke-dasharray', `${usdtLen.toFixed(2)} ${C.toFixed(2)}`);
+  $('segUsdt').setAttribute('stroke-dashoffset', '0');
+  $('segTao').setAttribute('stroke-dasharray', `${taoLen.toFixed(2)} ${C.toFixed(2)}`);
+  $('segTao').setAttribute('stroke-dashoffset', `${(-usdtLen).toFixed(2)}`);
+
+  $('holdingsList').innerHTML = assets.map(a => `
+    <div class="holding">
+      <div class="h-left">
+        <div class="coin-icon ${a.cls}">${a.symbol === 'USDT' ? '$' : 'τ'}</div>
+        <div>
+          <div class="h-name">${esc(a.symbol)} <span class="muted" style="font-size:11px;font-weight:600;">${esc(a.name)}</span></div>
+          <div class="h-sub">${esc(a.qtyTxt)} · ${esc(a.sub)}</div>
+          <div class="bar-track" style="width:160px;max-width:45vw;"><div class="bar-fill" style="width:${Math.max(2, a.pct).toFixed(1)}%;background:${a.color};"></div></div>
+        </div>
+      </div>
+      <div class="h-right">
+        <div class="h-val">$${fmt(a.val, 2)}</div>
+        <div class="h-pct">${a.pct.toFixed(1)}% of portfolio</div>
+        ${a.pnlHtml}
+      </div>
+    </div>
+  `).join('');
+
+  // OB+IFVG summary footer
+  const obBots = live.obIfvgBots || [];
+  const obOpen = obBots.filter(b => b.openPosition);
+  $('obOpenInfo').textContent = obOpen.length
+    ? `${obOpen.length} open: ${obOpen.map(b => `${b.botId} (${b.openPosition.remainingQtyTao.toFixed(4)} TAO)`).join(', ')}`
+    : '0 open positions';
+}
+
+function renderHistory() {
+  if (!latestData) return;
+  const startBal = Number(latestData.live?.paper?.startUsdt ?? 1000);
+  const taoPrice = Number(latestData.live?.bid || latestData.live?.taoPrice || 0);
+  const paper = (latestData.paperTrades || []).map(t => ({
+    source: 'Mock Bot',
+    ts: Number(t.entry_ts),
+    coin: 'TAO/USDT',
+    trigger: t.trigger_type,
+    qty: Number(t.qty_tao || 0),
+    notional: Number(t.notional_usdt || 0),
+    entry: Number(t.entry_price || 0),
+    exit: t.exit_price != null ? Number(t.exit_price) : null,
+    feeUsd: Number(t.notional_usdt || 0) * (Number(t.fee_rt_pct || 0) / 100),
+    netUsdt: t.net_usdt != null ? Number(t.net_usdt) : (t.status === 'OPEN' && taoPrice > 0 ? Number(t.notional_usdt) * (((taoPrice - Number(t.entry_price)) / Number(t.entry_price)) - Number(t.fee_rt_pct || 0) / 100) : null),
+    netPct: t.net_pct != null ? Number(t.net_pct) : null,
+    status: t.status,
+    reason: t.exit_reason || t.status,
+    id: `P-${t.id}`,
+  }));
+
+  const obRows = $('selSource').value === 'ALL_BOTS'
+    ? (latestData.obIfvgTrades || []).map(t => ({
+        source: `OB ${t.bot_id}`,
+        ts: Number(t.entry_ts),
+        coin: 'TAO/USDT',
+        trigger: t.version === 'V1' ? 'IFVG Retest' : 'IFVG Immediate',
+        qty: Number(t.initial_qty_tao || 0),
+        notional: Number(t.initial_notional_usdt || 0),
+        entry: Number(t.entry_price || 0),
+        exit: t.avg_exit_price != null ? Number(t.avg_exit_price) : null,
+        feeUsd: Number(t.fees_usdt || 0),
+        netUsdt: Number(t.net_usdt || 0),
+        netPct: Number(t.net_pct || 0),
+        status: t.status,
+        reason: t.exit_reason || (t.risk_free_armed ? 'RISK_FREE_1R' : t.status),
+        id: `OB-${t.id}`,
+      }))
+    : [];
+
+  // Assign sequential Trade #1, #2, ..., #N on the Main Mock Bot ledger chronologically
+  const paperChrono = [...paper].sort((a, b) => a.ts - b.ts);
+  let bal = startBal;
+  const metaMap = new Map();
+  paperChrono.forEach((t, i) => {
+    const before = bal;
+    if (t.status === 'CLOSED' && t.netUsdt != null) bal += t.netUsdt;
+    metaMap.set(t.id, { num: i + 1, before, after: t.status === 'CLOSED' ? bal : null });
+  });
+
+  let rows = [...paper, ...obRows].sort((a, b) => b.ts - a.ts);
+  if (activeFilter === 'OPEN') rows = rows.filter(r => r.status === 'OPEN');
+  else if (activeFilter === 'WIN') rows = rows.filter(r => r.status === 'CLOSED' && (r.netUsdt ?? 0) > 0);
+  else if (activeFilter === 'LOSS') rows = rows.filter(r => r.status === 'CLOSED' && (r.netUsdt ?? 0) <= 0);
+
+  $('histSub').textContent = paperChrono.length
+    ? `(Trade #1 → #${paperChrono.length} · showing ${rows.length})`
+    : '(No trades yet)';
+
+  $('histBody').innerHTML = rows.length ? rows.map(r => {
+    const meta = metaMap.get(r.id);
+    const numTxt = meta ? `#${meta.num}` : r.source;
+    const isWin = r.status === 'CLOSED' && (r.netUsdt ?? 0) > 0;
+    const isOpen = r.status === 'OPEN';
+    const bCls = isOpen ? 'open' : (isWin ? 'win' : 'loss');
+    const prices = r.exit != null ? `$${fmt(r.entry, 2)} → $${fmt(r.exit, 2)}` : `$${fmt(r.entry, 2)} → $${fmt(taoPrice, 2)}`;
+    const pnlTxt = r.netUsdt != null
+      ? `<span class="${r.netUsdt >= 0 ? 'up' : 'down'}"><strong>${r.netUsdt >= 0 ? '+' : '-'}$${fmt(Math.abs(r.netUsdt), 2)}</strong>${r.netPct != null ? ` (${r.netPct >= 0 ? '+' : ''}${r.netPct.toFixed(2)}%)` : ''}</span>`
+      : '--';
+    const balTxt = meta
+      ? (meta.after != null
+          ? `$${fmt(meta.before, 2)} → <strong>$${fmt(meta.after, 2)}</strong>`
+          : `$${fmt(meta.before, 2)} → <span class="warn">LIVE</span>`)
+      : '<span class="muted">Separate wallet</span>';
+    return `<tr class="${isOpen ? 'open-row' : ''}">
+      <td><span class="badge num-b">${esc(numTxt)}</span></td>
+      <td class="muted" style="white-space:nowrap;">${esc(fmtTime(r.ts))}</td>
+      <td><span class="badge coin">${esc(r.coin)}</span></td>
+      <td><div style="font-weight:700;">${esc(r.trigger)}</div><div class="muted" style="font-size:10px;">${esc(r.source)}</div></td>
+      <td><strong>${fmt(r.qty, 4)}</strong> <span class="muted">TAO</span></td>
+      <td>$${fmt(r.notional, 2)}</td>
+      <td style="white-space:nowrap;">${prices}</td>
+      <td class="muted">$${fmt(r.feeUsd, 3)}</td>
+      <td style="white-space:nowrap;">${pnlTxt}</td>
+      <td style="white-space:nowrap;">${balTxt}</td>
+      <td><span class="badge ${bCls}">${esc(r.reason)}</span></td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="11" class="muted">No trades match this filter yet.</td></tr>';
+}
+
+async function refresh() {
+  try {
+    const r = await fetch('/api/state');
+    latestData = await r.json();
+    renderPortfolio(latestData.live);
+    renderHistory();
+  } catch {}
+}
+
+async function updateMode() {
+  await fetch('/api/paper/config', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mode: $('selMode').value }),
+  });
+  await refresh();
+}
+async function toggleAuto() {
+  await fetch('/api/paper/config', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ autoEnabled: !autoEnabled }),
+  });
+  await refresh();
+}
+async function resetWallet() {
+  const amt = Math.max(10, Number($('inpStart').value || 1000));
+  if (!confirm(`Reset mock wallet to $${amt.toFixed(2)} and clear all mock trade history?`)) return;
+  await fetch('/api/paper/reset', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ startUsdt: amt }),
+  });
+  await refresh();
+}
+async function buyNow() {
+  const r = await fetch('/api/paper/buy', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ notionalPct: (Number(latestData?.live?.paper?.tradeSizePct || 25)) / 100 }),
+  });
+  const d = await r.json();
+  if (!d.ok) alert(d.error || 'Could not buy right now');
+  await refresh();
+}
+async function closeNow() {
+  const r = await fetch('/api/paper/close', { method: 'POST' });
+  const d = await r.json();
+  if (!d.ok) alert(d.error || 'No open position');
+  await refresh();
+}
+
+refresh();
+setInterval(refresh, 4000);
+const sse = new EventSource('/api/stream');
+sse.onmessage = ev => {
+  try {
+    const d = JSON.parse(ev.data);
+    if (latestData) latestData.live = d.live;
+    renderPortfolio(d.live);
+    if (activeFilter === 'OPEN' || (d.live?.paper?.openPositionId)) renderHistory();
+  } catch {}
+};
+</script>
+</body>
+</html>

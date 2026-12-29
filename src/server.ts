@@ -4,6 +4,7 @@ import path from 'node:path';
 import { loadConfig } from './env.ts';
 import { createDatabase } from './db.ts';
 import { startCollector } from './collector.ts';
+import { runObIfvgBacktest } from './ob_ifvg_backtest.ts';
 
 const config = loadConfig();
 const store = createDatabase();
@@ -56,6 +57,17 @@ function toCsv(rows: Array<Record<string, unknown>>): string {
 }
 
 const indexPath = path.resolve('public/index.html');
+const portfolioPath = path.resolve('public/portfolio.html');
+const btPath = path.resolve('data/ob_ifvg_backtest.json');
+
+function readObIfvgBacktest() {
+  try {
+    if (!fs.existsSync(btPath)) return null;
+    return JSON.parse(fs.readFileSync(btPath, 'utf8'));
+  } catch {
+    return null;
+  }
+}
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -64,6 +76,13 @@ const server = http.createServer(async (req, res) => {
 
     if (p === '/' || p === '/index.html') {
       const html = fs.readFileSync(indexPath, 'utf8');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(html);
+      return;
+    }
+
+    if (p === '/portfolio' || p === '/portfolio.html') {
+      const html = fs.readFileSync(portfolioPath, 'utf8');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(html);
       return;
@@ -86,11 +105,14 @@ const server = http.createServer(async (req, res) => {
         live: collector.state,
         counts: store.getCounts(),
         liquidations: store.getLiquidations(25),
-        paperTrades: store.getPaperTrades(30),
+        paperTrades: store.getPaperTrades(100),
         burns: store.getBurns(15),
         predictions: store.getPredictions(60),
         predictionStats: store.getPredictionStats(),
         news: store.getNews(30),
+        obIfvgBots: collector.state.obIfvgBots,
+        obIfvgTrades: store.getObIfvgTrades(40),
+        obIfvgBacktest: readObIfvgBacktest(),
       });
     }
 
@@ -155,7 +177,8 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (p === '/api/paper/reset' && req.method === 'POST') {
-      const paper = collector.resetPaperWallet();
+      const body = JSON.parse((await readBody(req)) || '{}') as { startUsdt?: number };
+      const paper = collector.resetPaperWallet(body.startUsdt);
       return sendJson(res, 200, { ok: true, paper });
     }
 
@@ -198,6 +221,32 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, summary: collector.state.newsSummary, count: store.getNews(50).length });
     }
 
+    if (p === '/api/ob-ifvg' && req.method === 'GET') {
+      const botId = url.searchParams.get('botId') || undefined;
+      return sendJson(res, 200, {
+        bots: collector.state.obIfvgBots,
+        trades: store.getObIfvgTrades(80, botId),
+        backtest: readObIfvgBacktest(),
+      });
+    }
+
+    if (p === '/api/ob-ifvg/control' && req.method === 'POST') {
+      const body = JSON.parse((await readBody(req)) || '{}') as {
+        action?: string;
+        botId?: string;
+        patch?: Record<string, unknown>;
+      };
+      const out = collector.controlObIfvgBot(body.action || '', body.botId || '', body.patch);
+      return sendJson(res, out.ok ? 200 : 400, out);
+    }
+
+    if (p === '/api/ob-ifvg/backtest' && req.method === 'POST') {
+      const body = JSON.parse((await readBody(req)) || '{}') as { daysBack?: number };
+      const days = Number.isFinite(body.daysBack) ? Math.max(0, Math.min(1200, Number(body.daysBack))) : 180;
+      const report = runObIfvgBacktest(store.dbPath, days, (config.paperFeeRt * 100) / 2);
+      return sendJson(res, 200, { ok: true, backtest: report });
+    }
+
     if (p === '/api/export') {
       const table = url.searchParams.get('table') || 'candles';
       const allowed: Record<string, string> = {
@@ -208,6 +257,7 @@ const server = http.createServer(async (req, res) => {
         events: 'SELECT * FROM market_events ORDER BY date_utc DESC',
         burns: 'SELECT * FROM burn_history ORDER BY date_utc DESC',
         paper_trades: 'SELECT * FROM paper_trades ORDER BY entry_ts DESC',
+        ob_ifvg_trades: 'SELECT * FROM ob_ifvg_trades ORDER BY entry_ts DESC',
         predictions: 'SELECT * FROM predictions ORDER BY created_ts DESC',
         news: 'SELECT * FROM news_articles ORDER BY published_ts DESC',
       };

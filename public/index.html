@@ -114,6 +114,7 @@
       <span class="badge" id="accBadge"><span class="dot warn"></span> Binance API: checking</span>
     </div>
     <div class="actions">
+      <a href="/portfolio" style="display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:6px;background:rgba(16,199,132,0.14);border:1px solid rgba(22,199,132,0.45);color:var(--green);font-weight:700;font-size:12px;text-decoration:none;">Portfolio &amp; History ↗</a>
       <select id="exportTable">
         <option value="candles">Candles (TAOUSDT)</option>
         <option value="book">Order Book Snapshots</option>
@@ -122,6 +123,7 @@
         <option value="predictions">Mock Bot Predictions</option>
         <option value="news">Live News & Sentiment</option>
         <option value="paper_trades">Paper Trades</option>
+        <option value="ob_ifvg_trades">OB + IFVG Bot Trades</option>
         <option value="events">Historical Events</option>
         <option value="burns">V508 Burn History</option>
       </select>
@@ -273,12 +275,15 @@
     <div class="card">
       <div class="card-head">
         <span class="card-title">TAOUSDT Candlestick Chart (Live)</span>
-        <div class="tf-group" id="tfGroup">
-          <button data-tf="1m" class="active">1m</button>
-          <button data-tf="5m">5m</button>
-          <button data-tf="15m">15m</button>
-          <button data-tf="1h">1h</button>
-          <button data-tf="1d">1d</button>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <label class="badge" style="cursor:pointer;" title="Overlay active Order Blocks, IFVG zones, and 1R/2R/3R levels on 5m & 15m charts"><input type="checkbox" id="showObOverlay" checked style="margin:0 4px 0 0;cursor:pointer;" onchange="drawChart()" /> OB/IFVG</label>
+          <div class="tf-group" id="tfGroup">
+            <button data-tf="1m" class="active">1m</button>
+            <button data-tf="5m">5m</button>
+            <button data-tf="15m">15m</button>
+            <button data-tf="1h">1h</button>
+            <button data-tf="1d">1d</button>
+          </div>
         </div>
       </div>
       <canvas id="chart"></canvas>
@@ -288,41 +293,57 @@
     <div class="stack">
       <div class="card">
         <div class="card-head">
-          <span class="card-title">$1,000 Smart Auto Mock Trader</span>
+          <span class="card-title">Mock Trading Bot (Live Balance &amp; P&amp;L)</span>
           <div style="display:flex;gap:5px;align-items:center;">
+            <select id="cfgMode" onchange="savePaperCfg()" style="padding:2px 6px;font-size:10px;font-weight:700;" title="ACTIVE trades every ~1-2m for live P&L tracking; SMART waits for panic flushes">
+              <option value="ACTIVE">ACTIVE (Frequent)</option>
+              <option value="SMART">SMART (Flush Gate)</option>
+            </select>
             <label class="badge" style="cursor:pointer;"><input type="checkbox" id="autoToggle" checked style="margin:0 4px 0 0;cursor:pointer;" /> Auto</label>
-            <button onclick="resetPaper()" style="padding:2px 6px;font-size:10px;color:var(--muted);">Reset $1K</button>
             <span class="badge" id="paperStatus">WATCHING</span>
           </div>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;">
-          <div class="kpi-val" id="paperEq">$1,000.00</div>
-          <div id="paperUnreal" class="kpi-sub">--</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px;font-variant-numeric:tabular-nums;">
+          <div style="background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
+            <div class="muted" style="font-size:9px;text-transform:uppercase;">Live Balance</div>
+            <div style="font-size:16px;font-weight:800;" id="paperEq">$1,000.00</div>
+            <div class="muted" style="font-size:9px;" id="paperStartLbl">Start $1,000.00</div>
+          </div>
+          <div style="background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
+            <div class="muted" style="font-size:9px;text-transform:uppercase;">Total P&amp;L</div>
+            <div style="font-size:16px;font-weight:800;" id="paperTotalPnl">$0.00</div>
+            <div class="muted" style="font-size:9px;" id="paperTotalPct">0.00% net</div>
+          </div>
+          <div style="background:var(--panel-2);border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
+            <div class="muted" style="font-size:9px;text-transform:uppercase;">Record / Fees</div>
+            <div style="font-size:14px;font-weight:700;" id="paperWL">0W / 0L</div>
+            <div class="muted" style="font-size:9px;" id="paperFeesLbl">Fees $0.00</div>
+          </div>
         </div>
+        <div id="paperUnreal" class="kpi-sub" style="margin-bottom:4px;">Free USDT: $1,000.00 · 0.0000 TAO</div>
         <div class="kpi-sub" id="paperSub">Fee 0.15% RT (BNB) · Hold 15m</div>
         <div class="meter">
-          <div id="paperDecision" style="font-size:11px;margin-bottom:4px;color:var(--amber);">Waiting for high-probability setup...</div>
+          <div id="paperDecision" style="font-size:11px;margin-bottom:4px;color:var(--amber);">Waiting for setup...</div>
           <div>TAO 1m: <strong id="sigTao1m">--</strong> <span class="muted" id="sigTaoTrig">(≤ -1.20%)</span> · BTC 1m: <strong id="sigBtc1m">--</strong> <span class="muted" id="sigBtcTrig">(≤ -0.50%)</span></div>
-          <div class="muted" style="font-size:10px;margin-top:3px;">Verified winner: Uncapped Trail +0.50%/0.20% · SL -0.80% · Falling-Knife Gate (3m) · Stop -$30/day</div>
         </div>
         <div style="display:flex;gap:6px;margin-top:8px;">
           <button onclick="paperBuy()" id="btnPaperBuy" style="flex:1;background:rgba(22,199,132,0.16);border-color:rgba(22,199,132,0.5);color:var(--green);font-weight:700;">Paper Buy ($25)</button>
           <button onclick="paperClose()" style="flex:1;background:rgba(234,57,67,0.16);border-color:rgba(234,57,67,0.5);color:var(--red);font-weight:700;">Close Position</button>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px;font-size:10px;" class="muted">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:6px;font-size:10px;" class="muted">
+          <label>Start Balance $<input id="cfgStart" type="number" step="50" min="10" value="1000" style="width:100%;padding:3px 5px;font-size:11px;" /></label>
+          <label>Trade Size %<input id="cfgSizePct" type="number" step="5" min="5" max="100" value="25" style="width:100%;padding:3px 5px;font-size:11px;" /></label>
+          <label>Fee % (RT)<input id="cfgFeeRt" type="number" step="0.05" min="0" max="1" value="0.15" style="width:100%;padding:3px 5px;font-size:11px;" /></label>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px;font-size:10px;" class="muted">
           <label>TAO%<input id="cfgFlush" type="number" step="0.1" value="-1.2" style="width:100%;padding:3px 5px;font-size:11px;" /></label>
           <label>TP%<input id="cfgTp" type="number" step="0.05" value="0" title="0 = uncapped trailing stop" style="width:100%;padding:3px 5px;font-size:11px;" /></label>
           <label>SL%<input id="cfgSl" type="number" step="0.1" value="0.8" style="width:100%;padding:3px 5px;font-size:11px;" /></label>
           <label>Hold(m)<input id="cfgHold" type="number" step="1" value="15" style="width:100%;padding:3px 5px;font-size:11px;" /></label>
         </div>
-        <div style="margin-top:5px;text-align:right;">
-          <button onclick="savePaperCfg()" style="padding:3px 8px;font-size:11px;">Apply Rules</button>
-        </div>
-        <div class="scroll" style="max-height:110px; margin-top:8px;">
-          <table>
-            <thead><tr><th>Trigger</th><th>Entry</th><th>Net%</th><th>Status</th></tr></thead>
-            <tbody id="paperBody"><tr><td colspan="4" class="muted">No paper trades yet — waiting for panic flush.</td></tr></tbody>
-          </table>
+        <div style="margin-top:5px;display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <button onclick="resetPaper()" style="padding:3px 8px;font-size:10px;color:var(--muted);">Reset w/ Start $</button>
+          <button onclick="savePaperCfg()" style="padding:3px 10px;font-size:11px;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600;">Apply Rules</button>
         </div>
       </div>
 
@@ -334,6 +355,94 @@
           <thead><tr><th>Pair</th><th>Price</th><th>24h</th><th>Vol</th></tr></thead>
           <tbody id="peersBody"><tr><td colspan="4" class="muted">Loading...</td></tr></tbody>
         </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:12px;">
+    <div class="card-head">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="card-title" style="font-size:15px;">Mock Trade History &amp; Running Balance</span>
+        <span class="pill" id="paperHistSummary">0 trades</span>
+      </div>
+      <button onclick="window.location.href='/api/export?table=paper_trades'" style="padding:4px 9px;font-size:11px;">Export History CSV</button>
+    </div>
+    <div class="scroll" style="max-height:240px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Trade #</th>
+            <th>Time (UTC)</th>
+            <th>Trigger</th>
+            <th>Qty (TAO)</th>
+            <th>Amount ($)</th>
+            <th>Entry → Exit</th>
+            <th>Fee ($)</th>
+            <th>Profit / Loss</th>
+            <th>Balance (Before → After)</th>
+            <th>Exit Reason</th>
+          </tr>
+        </thead>
+        <tbody id="paperBody"><tr><td colspan="10" class="muted">No mock trades yet. Switch to <strong>ACTIVE (Frequent)</strong> or click <strong>Paper Buy</strong> to start tracking live P&amp;L and running balance.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:12px;">
+    <div class="card-head">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <span class="card-title" style="font-size:15px;">OB + IFVG Strategy Bots (5m &amp; 15m Independent)</span>
+        <span class="pill" style="color:var(--blue);border-color:rgba(59,130,246,0.4);">OB Tap → IFVG</span>
+        <span class="pill BULLISH">TP1 1R: 50% + Risk-Free BE</span>
+        <span class="pill">TP2 2R: 25% · TP3 3R: 25%</span>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <select id="obBtDays" title="Backtest window">
+          <option value="30">Backtest: 30d</option>
+          <option value="90">Backtest: 90d</option>
+          <option value="180" selected>Backtest: 180d</option>
+          <option value="365">Backtest: 365d</option>
+          <option value="0">Backtest: All</option>
+        </select>
+        <button id="btnRunObBt" onclick="runObIfvgBacktest()" style="background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700;">Run Backtest</button>
+      </div>
+    </div>
+
+    <div id="obBotsGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(275px,1fr));gap:10px;margin-bottom:12px;">
+      <div class="muted" style="padding:8px;">Initializing independent 5m and 15m OB+IFVG bot engines...</div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.1fr);gap:12px;align-items:start;">
+      <div style="background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;">
+        <div class="kpi-label" style="display:flex;justify-content:space-between;margin-bottom:6px;">
+          <span>Historical Backtest Comparison (1m Intrabar SL-First)</span>
+          <span id="obBtMeta" class="muted" style="text-transform:none;">--</span>
+        </div>
+        <div class="scroll" style="max-height:190px;">
+          <table>
+            <thead><tr><th>Bot</th><th>Trades</th><th>Win%</th><th>PF</th><th>Net%</th><th>MaxDD</th><th>AvgR</th><th>TP1/2/3%</th></tr></thead>
+            <tbody id="obBtBody"><tr><td colspan="8" class="muted">No backtest run yet — click Run Backtest.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;">
+        <div class="kpi-label" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span>Live OB + IFVG Trade Log</span>
+          <select id="obTradeFilter" style="padding:2px 6px;font-size:10px;" onchange="loadState()">
+            <option value="">All Bots</option>
+            <option value="5m-V1">5m-V1 (Retest)</option>
+            <option value="5m-V2">5m-V2 (Immediate)</option>
+            <option value="15m-V1">15m-V1 (Retest)</option>
+            <option value="15m-V2">15m-V2 (Immediate)</option>
+          </select>
+        </div>
+        <div class="scroll" style="max-height:190px;">
+          <table>
+            <thead><tr><th>Bot</th><th>Entry</th><th>SL / Exit</th><th>TP1/2/3</th><th>Net$</th><th>R</th><th>Status</th></tr></thead>
+            <tbody id="obTradesBody"><tr><td colspan="7" class="muted">Waiting for first OB Tap → IFVG setup...</td></tr></tbody>
+          </table>
+        </div>
       </div>
     </div>
   </section>
@@ -417,6 +526,7 @@
 let currentTf = '1m';
 let candles = [];
 let hoverIdx = -1;
+let latestObBots = [];
 
 const $ = id => document.getElementById(id);
 const fmtNum = (n, d = 2) => Number.isFinite(Number(n)) ? Number(n).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) : '--';
@@ -490,20 +600,37 @@ function applyLive(live, counts) {
   // Paper trader status
   if (live.paper) {
     const p = live.paper;
-    $('paperEq').innerHTML = `<span class="${p.realizedPnlUsdt >= 0 ? 'up' : 'down'}">$${fmtNum(p.equityUsdt, 2)}</span>`;
+    window.__paperStartUsdt = p.startUsdt;
+    const liveBal = p.liveBalanceUsdt ?? p.equityUsdt;
+    const totPnl = p.totalPnlUsdt ?? (liveBal - p.startUsdt);
+    const totPct = p.totalPnlPct ?? (p.startUsdt > 0 ? (totPnl / p.startUsdt) * 100 : 0);
+    $('paperEq').innerHTML = `<span class="${totPnl >= 0 ? 'up' : 'down'}">$${fmtNum(liveBal, 2)}</span>`;
+    $('paperStartLbl').textContent = `Start $${fmtNum(p.startUsdt, 2)}`;
+    $('paperTotalPnl').innerHTML = `<span class="${totPnl >= 0 ? 'up' : 'down'}">${totPnl >= 0 ? '+' : '-'}$${fmtNum(Math.abs(totPnl), 2)}</span>`;
+    $('paperTotalPct').textContent = `${totPct >= 0 ? '+' : ''}${totPct.toFixed(2)}% net`;
+    $('paperWL').textContent = `${p.winsCount}W / ${p.lossesCount ?? Math.max(0, p.tradesCount - p.winsCount)}L`;
+    $('paperFeesLbl').textContent = `Fees $${fmtNum(p.totalFeesUsdt ?? 0, 2)}`;
     $('paperUnreal').innerHTML = p.openPositionId && p.openEntryPrice
       ? (() => {
           const be = p.openEntryPrice * (1 + p.feeRtPct / 100);
           const tp = p.tpPct > 0 ? `$${(p.openEntryPrice * (1 + p.tpPct / 100)).toFixed(2)}` : 'Trail';
-          return `<span class="${p.unrealizedPct >= 0 ? 'up' : 'down'}">${p.openQtyTao.toFixed(4)} TAO: ${p.unrealizedPct >= 0 ? '+' : ''}${p.unrealizedPct.toFixed(2)}% ($${p.unrealizedPnlUsdt >= 0 ? '+' : ''}${p.unrealizedPnlUsdt.toFixed(2)})</span> <span class="muted" style="font-size:10px;">Free $${(p.freeUsdt ?? p.equityUsdt).toFixed(2)} · BE $${be.toFixed(2)} · Exit ${tp}</span>`;
+          return `<span class="${p.unrealizedPct >= 0 ? 'up' : 'down'}">Open ${p.openQtyTao.toFixed(4)} TAO ($${fmtNum(p.openNotionalUsdt, 2)}): ${p.unrealizedPct >= 0 ? '+' : ''}${p.unrealizedPct.toFixed(2)}% (${p.unrealizedPnlUsdt >= 0 ? '+' : ''}$${p.unrealizedPnlUsdt.toFixed(2)})</span> · Free $${(p.freeUsdt ?? p.equityUsdt).toFixed(2)} · BE $${be.toFixed(2)} · Exit ${tp}`;
         })()
-      : `Free USDT: $${(p.freeUsdt ?? p.equityUsdt).toFixed(2)} · 0.0000 TAO`;
-    $('paperSub').textContent = `Trades: ${p.tradesCount} (${p.winsCount}W) · Day: ${p.dailyPnlUsdt >= 0 ? '+' : ''}$${p.dailyPnlUsdt.toFixed(2)} · TP ${p.tpPct}% / SL ${p.slPct}% · ${p.holdMinutes}m`;
-    $('paperStatus').textContent = p.halted ? 'HALTED' : (p.openPositionId ? 'IN TAO' : (p.armedKnife?.active ? 'ARMED ⏳' : (p.autoEnabled ? 'AUTO USDT' : 'PAUSED')));
+      : `Free USDT: $${fmtNum(p.freeUsdt ?? p.equityUsdt, 2)} · 0.0000 TAO · Next trade: ${p.tradeSizePct ?? 25}% ($${fmtNum((p.equityUsdt * (p.tradeSizePct ?? 25)) / 100, 2)})`;
+    $('paperSub').textContent = `Mode: ${p.mode || 'SMART'} · Fee ${p.feeRtPct.toFixed(2)}% RT · TP ${p.tpPct}% / SL ${p.slPct}% · Hold ${p.holdMinutes}m · Day ${p.dailyPnlUsdt >= 0 ? '+' : ''}$${p.dailyPnlUsdt.toFixed(2)}`;
+    $('paperStatus').textContent = p.halted ? 'HALTED' : (p.openPositionId ? 'IN TAO' : (p.armedKnife?.active ? 'ARMED ⏳' : (p.autoEnabled ? (p.mode === 'ACTIVE' ? 'ACTIVE' : 'SMART') : 'PAUSED')));
     if (p.lastDecision) $('paperDecision').textContent = p.lastDecision;
-    $('sigTaoTrig').textContent = `(≤ ${p.flushThresholdPct.toFixed(2)}%)`;
+    $('sigTaoTrig').textContent = p.mode === 'ACTIVE' ? `(≥ 0.08% or dip)` : `(≤ ${p.flushThresholdPct.toFixed(2)}%)`;
     $('sigBtcTrig').textContent = `(≤ ${p.btcFlushThresholdPct.toFixed(2)}%)`;
     if (document.activeElement !== $('autoToggle')) $('autoToggle').checked = Boolean(p.autoEnabled);
+    if (document.activeElement !== $('cfgMode') && p.mode) $('cfgMode').value = p.mode;
+    if (document.activeElement !== $('cfgStart')) $('cfgStart').value = String(p.startUsdt);
+    if (document.activeElement !== $('cfgSizePct') && p.tradeSizePct != null) $('cfgSizePct').value = String(p.tradeSizePct);
+    if (document.activeElement !== $('cfgFeeRt')) $('cfgFeeRt').value = p.feeRtPct.toFixed(2);
+    if (document.activeElement !== $('cfgFlush')) $('cfgFlush').value = String(p.flushThresholdPct);
+    if (document.activeElement !== $('cfgTp')) $('cfgTp').value = String(p.tpPct);
+    if (document.activeElement !== $('cfgSl')) $('cfgSl').value = String(p.slPct);
+    if (document.activeElement !== $('cfgHold')) $('cfgHold').value = String(p.holdMinutes);
   }
   const t1 = live.last1mReturnPct || 0;
   const b1 = live.btc1mReturnPct || 0;
@@ -584,6 +711,11 @@ function applyLive(live, counts) {
   }
 
   // Live candle update on 1m chart
+  if (Array.isArray(live.obIfvgBots)) {
+    latestObBots = live.obIfvgBots;
+    renderObBots(latestObBots);
+  }
+
   if (currentTf === '1m' && live.last1mCandle && candles.length) {
     const last = candles[candles.length - 1];
     if (live.last1mCandle.open_time > last.open_time) {
@@ -672,10 +804,52 @@ function renderLists(data) {
     }).join('') : '<tr><td colspan="6" class="muted">No news articles yet.</td></tr>';
   }
   if (data.paperTrades) {
-    $('paperBody').innerHTML = data.paperTrades.length ? data.paperTrades.slice(0, 12).map(t => {
-      const net = t.net_pct != null ? `<span class="${t.net_pct >= 0 ? 'up' : 'down'}">${t.net_pct >= 0 ? '+' : ''}${t.net_pct.toFixed(2)}%</span>` : '--';
-      return `<tr><td>${esc(t.trigger_type)}</td><td>$${fmtNum(t.entry_price, 2)}</td><td>${net}</td><td class="muted">${esc(t.status)}</td></tr>`;
-    }).join('') : '<tr><td colspan="4" class="muted">No paper trades yet — waiting for panic flush.</td></tr>';
+    const startBal = Number(data.live?.paper?.startUsdt ?? window.__paperStartUsdt ?? 1000);
+    // Assign sequential Trade #1, #2, ..., #N and running Balance Before -> After chronologically
+    const chrono = [...data.paperTrades].reverse();
+    let bal = startBal;
+    const tradeNumMap = new Map();
+    const balBeforeMap = new Map();
+    const balAfterMap = new Map();
+    chrono.forEach((t, idx) => {
+      tradeNumMap.set(t.id, idx + 1);
+      balBeforeMap.set(t.id, bal);
+      if (t.status === 'CLOSED') {
+        bal += Number(t.net_usdt || 0);
+        balAfterMap.set(t.id, bal);
+      }
+    });
+    const closedCount = data.paperTrades.filter(t => t.status === 'CLOSED').length;
+    const totalCount = data.paperTrades.length;
+    if ($('paperHistSummary')) $('paperHistSummary').textContent = `Trade #${totalCount} total (${closedCount} closed) · Start $${fmtNum(startBal, 2)} → Balance $${fmtNum(bal, 2)}`;
+    $('paperBody').innerHTML = data.paperTrades.length ? data.paperTrades.slice(0, 100).map(t => {
+      const num = tradeNumMap.get(t.id) ?? '?';
+      const tm = new Date(t.entry_ts).toISOString().replace('T', ' ').slice(5, 19);
+      const feeUsd = Number(t.notional_usdt || 0) * (Number(t.fee_rt_pct || 0) / 100);
+      const prices = t.exit_price != null
+        ? `$${fmtNum(t.entry_price, 2)} → $${fmtNum(t.exit_price, 2)}`
+        : `$${fmtNum(t.entry_price, 2)} → LIVE`;
+      const pnlHtml = t.net_usdt != null
+        ? `<span class="${t.net_usdt >= 0 ? 'up' : 'down'}"><strong>${t.net_usdt >= 0 ? '+' : '-'}$${fmtNum(Math.abs(t.net_usdt), 2)}</strong> (${t.net_pct >= 0 ? '+' : ''}${Number(t.net_pct).toFixed(2)}%)</span>`
+        : '<span class="muted">Open</span>';
+      const bBefore = balBeforeMap.has(t.id) ? `$${fmtNum(balBeforeMap.get(t.id), 2)}` : '--';
+      const balFlow = t.status === 'CLOSED' && balAfterMap.has(t.id)
+        ? `${bBefore} → <strong>$${fmtNum(balAfterMap.get(t.id), 2)}</strong>`
+        : `${bBefore} → <strong>LIVE</strong>`;
+      const stCls = t.status === 'OPEN' ? 'MIXED' : ((t.net_usdt || 0) >= 0 ? 'BULLISH' : 'BEARISH');
+      return `<tr>
+        <td><span class="pill" style="color:var(--blue);border-color:rgba(59,130,246,0.45);">#${num}</span></td>
+        <td class="muted" style="white-space:nowrap;">${tm}</td>
+        <td>${esc(t.trigger_type)}</td>
+        <td>${fmtNum(t.qty_tao, 4)}</td>
+        <td>$${fmtNum(t.notional_usdt, 2)}</td>
+        <td style="white-space:nowrap;">${prices}</td>
+        <td class="muted">$${fmtNum(feeUsd, 3)}</td>
+        <td style="white-space:nowrap;">${pnlHtml}</td>
+        <td style="white-space:nowrap;">${balFlow}</td>
+        <td><span class="pill ${stCls}">${esc(t.exit_reason || t.status)}</span></td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="10" class="muted">No mock trades yet. Switch to <strong>ACTIVE (Frequent)</strong> or click <strong>Paper Buy</strong> to start tracking live P&amp;L and running balance.</td></tr>';
   }
   if (data.liquidations) {
     $('liqBody').innerHTML = data.liquidations.length ? data.liquidations.slice(0, 15).map(l => {
@@ -688,6 +862,138 @@ function renderLists(data) {
     $('burnBody').innerHTML = data.burns.map(b =>
       `<tr><td>${esc(b.date_utc)}</td><td class="muted">${fmtNum(b.gross_tao, 0)}</td><td class="up">-${fmtNum(b.burned_tao, 1)}</td><td>${fmtNum(b.net_tao, 1)}</td></tr>`
     ).join('');
+  }
+  if (data.obIfvgBacktest) renderObBacktest(data.obIfvgBacktest);
+  if (data.obIfvgTrades) renderObTrades(data.obIfvgTrades);
+}
+
+function renderObBots(bots) {
+  const el = $('obBotsGrid');
+  if (!el || !Array.isArray(bots) || !bots.length) return;
+  el.innerHTML = bots.map(b => {
+    const pos = b.openPosition;
+    const stCls = b.status === 'RISK_FREE_1R' || b.status === 'IN_TRADE'
+      ? 'BULLISH'
+      : (b.status === 'WAIT_RETEST' || b.status === 'OB_TAPPED' ? 'MIXED' : '');
+    const pnlCls = b.realizedNetUsdt >= 0 ? 'up' : 'down';
+    const vDesc = b.version === 'V1' ? 'V1 · Retest Entry' : 'V2 · Immediate Entry';
+    const obTxt = b.activeObs && b.activeObs.length
+      ? (() => {
+          const last = b.activeObs[b.activeObs.length - 1];
+          return `$${last.low.toFixed(2)}–$${last.high.toFixed(2)}${last.tapped ? ' (TAPPED✓)' : ''}`;
+        })()
+      : 'None yet';
+    const ifvgTxt = b.pendingIfvg
+      ? `$${b.pendingIfvg.ifvgLow.toFixed(2)}–$${b.pendingIfvg.ifvgHigh.toFixed(2)} (Wait)`
+      : (pos ? `$${pos.ifvgLow.toFixed(2)}–$${pos.ifvgHigh.toFixed(2)}` : `${(b.activeFvgs || []).length} bear FVGs`);
+    const posHtml = pos
+      ? `<div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:rgba(22,199,132,0.08);border:1px solid rgba(22,199,132,0.28);font-size:11px;font-variant-numeric:tabular-nums;">
+          <div><strong>${pos.remainingQtyTao.toFixed(4)}/${pos.initialQtyTao.toFixed(4)} TAO</strong> @ $${pos.entryPrice.toFixed(2)} · <span class="${b.unrealizedNetUsdt >= 0 ? 'up' : 'down'}">${b.unrealizedNetUsdt >= 0 ? '+' : ''}$${b.unrealizedNetUsdt.toFixed(2)}</span></div>
+          <div class="muted" style="font-size:10px;margin-top:2px;">SL $${pos.stopPrice.toFixed(2)}${pos.riskFreeArmed ? ' (BE✓)' : ''} · 1R $${pos.tp1Price.toFixed(2)}${pos.tp1Hit ? '✓' : ''} · 2R $${pos.tp2Price.toFixed(2)}${pos.tp2Hit ? '✓' : ''} · 3R $${pos.tp3Price.toFixed(2)}${pos.tp3Hit ? '✓' : ''}</div>
+        </div>`
+      : '';
+    return `<div style="background:var(--panel-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:5px;">
+        <div>
+          <strong style="font-size:13px;">${esc(b.botId)}</strong>
+          <div class="muted" style="font-size:10px;">${esc(vDesc)}</div>
+        </div>
+        <span class="pill ${stCls}">${esc(b.status.replace(/_/g, ' '))}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;font-variant-numeric:tabular-nums;margin-bottom:4px;">
+        <span style="font-size:17px;font-weight:700;" class="${pnlCls}">$${fmtNum(b.equityUsdt, 2)}</span>
+        <span class="muted" style="font-size:11px;">${b.tradesCount}T · ${b.winRatePct}% W · ${b.tp1Hits}/${b.tp2Hits}/${b.tp3Hits}</span>
+      </div>
+      <div style="font-size:10px;color:var(--muted);line-height:1.45;">
+        <div>Bull OB: <span style="color:var(--text);">${esc(obTxt)}</span></div>
+        <div>IFVG: <span style="color:var(--text);">${esc(ifvgTxt)}</span></div>
+      </div>
+      ${posHtml}
+      <div class="muted" style="font-size:10px;margin-top:5px;min-height:26px;">${esc(b.lastDecision)}</div>
+      <div style="display:flex;gap:5px;margin-top:6px;">
+        <button onclick="controlObBot('${b.enabled ? 'disable' : 'enable'}','${b.botId}')" style="flex:1;padding:3px 6px;font-size:10px;">${b.enabled ? 'Pause' : 'Resume'}</button>
+        ${pos ? `<button onclick="controlObBot('close','${b.botId}')" style="flex:1;padding:3px 6px;font-size:10px;color:var(--red);border-color:rgba(234,57,67,0.4);">Close</button>` : ''}
+        <button onclick="resetObBot('${b.botId}')" style="padding:3px 6px;font-size:10px;color:var(--muted);">Reset</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderObBacktest(rep) {
+  if (!rep || !Array.isArray(rep.bots)) return;
+  $('obBtMeta').textContent = `${rep.windowLabel} (${rep.fromDate}→${rep.toDate}) · ${Number(rep.bars1m).toLocaleString()} 1m bars · Fee ${rep.feeRtPct}%`;
+  $('obBtBody').innerHTML = rep.bots.map(b => {
+    const netCls = b.totalNetPct >= 0 ? 'up' : 'down';
+    const rCls = b.avgR >= 0 ? 'up' : 'down';
+    return `<tr>
+      <td><strong>${esc(b.botId)}</strong></td>
+      <td>${b.tradesCount}</td>
+      <td>${b.winRatePct}%</td>
+      <td>${b.profitFactor}</td>
+      <td class="${netCls}"><strong>${b.totalNetPct >= 0 ? '+' : ''}${b.totalNetPct}%</strong></td>
+      <td class="down">${b.maxDrawdownPct}%</td>
+      <td class="${rCls}">${b.avgR >= 0 ? '+' : ''}${b.avgR}R</td>
+      <td class="muted">${b.tp1RatePct}/${b.tp2RatePct}/${b.tp3RatePct}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderObTrades(trades) {
+  const filter = $('obTradeFilter')?.value || '';
+  const list = filter ? trades.filter(t => t.bot_id === filter) : trades;
+  $('obTradesBody').innerHTML = list.length ? list.slice(0, 25).map(t => {
+    const n = Number(t.net_usdt || 0);
+    const r = Number(t.r_multiple || 0);
+    const nCls = n >= 0 ? 'up' : 'down';
+    const stCls = t.status === 'OPEN' ? (t.risk_free_armed ? 'BULLISH' : 'MIXED') : (n >= 0 ? 'BULLISH' : 'BEARISH');
+    const tpFlags = `${t.tp1_hit ? '1✓' : '1·'} ${t.tp2_hit ? '2✓' : '2·'} ${t.tp3_hit ? '3✓' : '3·'}`;
+    const slOrExit = t.status === 'OPEN'
+      ? `SL $${fmtNum(t.stop_price, 2)}`
+      : `$${fmtNum(t.avg_exit_price, 2)}`;
+    return `<tr>
+      <td><strong>${esc(t.bot_id)}</strong></td>
+      <td>$${fmtNum(t.entry_price, 2)}</td>
+      <td class="muted">${slOrExit}</td>
+      <td style="white-space:nowrap;font-size:10px;">${tpFlags}</td>
+      <td class="${nCls}">${n >= 0 ? '+' : ''}$${n.toFixed(2)}</td>
+      <td class="${nCls}">${t.status === 'CLOSED' ? `${r >= 0 ? '+' : ''}${r.toFixed(2)}R` : '--'}</td>
+      <td><span class="pill ${stCls}">${esc(t.status === 'OPEN' && t.risk_free_armed ? 'RF 1R' : (t.exit_reason || t.status))}</span></td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="7" class="muted">No OB+IFVG trades recorded yet for this filter.</td></tr>';
+}
+
+async function controlObBot(action, botId) {
+  const r = await fetch('/api/ob-ifvg/control', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action, botId }),
+  });
+  const d = await r.json();
+  if (!d.ok) alert(d.error || 'Bot action failed');
+  await loadState();
+}
+
+async function resetObBot(botId) {
+  if (!confirm(`Reset ${botId} wallet ($1,000) and clear its trade history?`)) return;
+  await controlObBot('reset', botId);
+}
+
+async function runObIfvgBacktest() {
+  const btn = $('btnRunObBt');
+  const days = Number($('obBtDays')?.value || 180);
+  btn.disabled = true;
+  btn.textContent = 'Running...';
+  try {
+    const r = await fetch('/api/ob-ifvg/backtest', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ daysBack: days }),
+    });
+    const d = await r.json();
+    if (d.backtest) renderObBacktest(d.backtest);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Run Backtest';
   }
 }
 
@@ -802,6 +1108,55 @@ function drawChart() {
     }
   }
 
+  // OB + IFVG Zone & 1R/2R/3R Level Overlays on 5m / 15m charts
+  if ($('showObOverlay')?.checked && (currentTf === '5m' || currentTf === '15m') && latestObBots.length) {
+    const matching = latestObBots.filter(b => b.timeframe === currentTf);
+    const refBot = matching.find(b => b.openPosition) || matching.find(b => b.pendingIfvg) || matching[0];
+    if (refBot) {
+      const drawZone = (low, high, fill, stroke, label) => {
+        if (high < minP || low > maxP) return;
+        const y1 = Math.max(padT, yOf(high));
+        const y2 = Math.min(padT + priceH, yOf(low));
+        ctx.fillStyle = fill;
+        ctx.fillRect(padL, y1, chartW, Math.max(2, y2 - y1));
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(padL, y1, chartW, Math.max(2, y2 - y1));
+        ctx.fillStyle = stroke;
+        ctx.font = '10px sans-serif';
+        ctx.fillText(label, padL + 6, y1 + 11);
+      };
+      for (const ob of (refBot.activeObs || []).slice(-3)) {
+        drawZone(ob.low, ob.high, ob.tapped ? 'rgba(22,199,132,0.18)' : 'rgba(22,199,132,0.09)', 'rgba(22,199,132,0.65)', `Bull OB${ob.tapped ? ' ✓' : ''}`);
+      }
+      for (const ob of (refBot.activeBearObs || []).slice(-2)) {
+        drawZone(ob.low, ob.high, 'rgba(234,57,67,0.09)', 'rgba(234,57,67,0.55)', 'Bear OB');
+      }
+      if (refBot.pendingIfvg) {
+        drawZone(refBot.pendingIfvg.ifvgLow, refBot.pendingIfvg.ifvgHigh, 'rgba(59,130,246,0.18)', '#3b82f6', 'IFVG (Retest)');
+      }
+      const pos = refBot.openPosition;
+      if (pos) {
+        const drawLvl = (price, color, lbl) => {
+          if (price < minP || price > maxP) return;
+          const y = yOf(price);
+          ctx.strokeStyle = color;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = color;
+          ctx.font = '10px sans-serif';
+          ctx.fillText(`${lbl} $${price.toFixed(2)}`, w - padR - 108, y - 3);
+        };
+        drawLvl(pos.stopPrice, pos.riskFreeArmed ? '#f59e0b' : '#ea3943', pos.riskFreeArmed ? 'BE' : 'SL');
+        drawLvl(pos.entryPrice, '#e6ebf5', 'ENTRY');
+        drawLvl(pos.tp1Price, '#16c784', 'TP1 1R');
+        drawLvl(pos.tp2Price, '#16c784', 'TP2 2R');
+        drawLvl(pos.tp3Price, '#16c784', 'TP3 3R');
+      }
+    }
+  }
+
   // Hover crosshair
   if (hoverIdx >= 0 && hoverIdx < candles.length) {
     const c = candles[hoverIdx];
@@ -883,8 +1238,13 @@ async function paperClose() {
 }
 
 async function resetPaper() {
-  if (!confirm('Reset the $1,000 mock wallet and clear paper trade history?')) return;
-  await fetch('/api/paper/reset', { method: 'POST' });
+  const newStart = Math.max(10, Number($('cfgStart')?.value || 1000));
+  if (!confirm(`Reset mock wallet to $${newStart.toFixed(2)} and clear mock trade history?`)) return;
+  await fetch('/api/paper/reset', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ startUsdt: newStart }),
+  });
   await loadState();
 }
 
@@ -894,6 +1254,10 @@ async function savePaperCfg() {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       autoEnabled: $('autoToggle').checked,
+      mode: $('cfgMode').value,
+      startUsdt: Number($('cfgStart').value),
+      tradeSizePct: Number($('cfgSizePct').value),
+      feeRtPct: Number($('cfgFeeRt').value),
       flushThresholdPct: Number($('cfgFlush').value),
       tpPct: Number($('cfgTp').value),
       slPct: Number($('cfgSl').value),

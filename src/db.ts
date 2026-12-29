@@ -243,6 +243,52 @@ export function createDatabase(dbPath = path.resolve('data/tao.db')) {
       fetched_ts INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_news_pub ON news_articles(published_ts DESC);
+
+    CREATE TABLE IF NOT EXISTS ob_ifvg_trades (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      trade_uid TEXT UNIQUE,
+      bot_id TEXT NOT NULL,
+      timeframe TEXT NOT NULL,
+      version TEXT NOT NULL,
+      status TEXT NOT NULL,
+      entry_ts INTEGER NOT NULL,
+      entry_price REAL NOT NULL,
+      initial_qty_tao REAL NOT NULL,
+      remaining_qty_tao REAL NOT NULL,
+      initial_notional_usdt REAL NOT NULL,
+      initial_stop_price REAL NOT NULL,
+      stop_price REAL NOT NULL,
+      risk_per_tao REAL NOT NULL,
+      risk_pct REAL NOT NULL,
+      tp1_price REAL NOT NULL,
+      tp2_price REAL NOT NULL,
+      tp3_price REAL NOT NULL,
+      tp1_hit INTEGER NOT NULL DEFAULT 0,
+      tp2_hit INTEGER NOT NULL DEFAULT 0,
+      tp3_hit INTEGER NOT NULL DEFAULT 0,
+      risk_free_armed INTEGER NOT NULL DEFAULT 0,
+      exit_ts INTEGER,
+      avg_exit_price REAL,
+      exit_reason TEXT,
+      gross_usdt REAL NOT NULL DEFAULT 0,
+      fees_usdt REAL NOT NULL DEFAULT 0,
+      net_usdt REAL NOT NULL DEFAULT 0,
+      net_pct REAL NOT NULL DEFAULT 0,
+      r_multiple REAL NOT NULL DEFAULT 0,
+      ob_low REAL NOT NULL,
+      ob_high REAL NOT NULL,
+      ifvg_low REAL NOT NULL,
+      ifvg_high REAL NOT NULL,
+      fills_json TEXT NOT NULL,
+      notes TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_ob_ifvg_bot ON ob_ifvg_trades(bot_id, entry_ts DESC);
+
+    CREATE TABLE IF NOT EXISTS kv_state (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_ts INTEGER NOT NULL
+    );
   `);
 
   const upsertCandleStmt = db.prepare(`
@@ -412,6 +458,7 @@ export function createDatabase(dbPath = path.resolve('data/tao.db')) {
         market_events: c('SELECT COUNT(*) AS n FROM market_events'),
         burn_history: c('SELECT COUNT(*) AS n FROM burn_history'),
         paper_trades: c('SELECT COUNT(*) AS n FROM paper_trades'),
+        ob_ifvg_trades: c('SELECT COUNT(*) AS n FROM ob_ifvg_trades'),
         predictions: c('SELECT COUNT(*) AS n FROM predictions'),
         news_articles: c('SELECT COUNT(*) AS n FROM news_articles'),
       };
@@ -590,6 +637,88 @@ export function createDatabase(dbPath = path.resolve('data/tao.db')) {
     },
     clearPaperTrades() {
       db.exec('DELETE FROM paper_trades;');
+    },
+    getKv<T = unknown>(key: string): T | null {
+      const row = db.prepare('SELECT value FROM kv_state WHERE key = ?').get(key) as { value: string } | undefined;
+      if (!row) return null;
+      try { return JSON.parse(row.value) as T; } catch { return null; }
+    },
+    setKv(key: string, value: unknown) {
+      db.prepare(`
+        INSERT INTO kv_state (key, value, updated_ts)
+        VALUES (?, ?, ?)
+        ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_ts=excluded.updated_ts
+      `).run(key, JSON.stringify(value), Date.now());
+    },
+    insertObIfvgOpen(p: {
+      trade_uid: string; bot_id: string; timeframe: string; version: string;
+      entry_ts: number; entry_price: number; initial_qty_tao: number; remaining_qty_tao: number;
+      initial_notional_usdt: number; initial_stop_price: number; stop_price: number;
+      risk_per_tao: number; risk_pct: number; tp1_price: number; tp2_price: number; tp3_price: number;
+      fees_usdt: number; ob_low: number; ob_high: number; ifvg_low: number; ifvg_high: number;
+      fills_json: string; notes: string;
+    }): number {
+      const r = db.prepare(`
+        INSERT INTO ob_ifvg_trades (
+          trade_uid, bot_id, timeframe, version, status,
+          entry_ts, entry_price, initial_qty_tao, remaining_qty_tao, initial_notional_usdt,
+          initial_stop_price, stop_price, risk_per_tao, risk_pct,
+          tp1_price, tp2_price, tp3_price, fees_usdt, net_usdt,
+          ob_low, ob_high, ifvg_low, ifvg_high, fills_json, notes
+        ) VALUES (?, ?, ?, ?, 'OPEN', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        p.trade_uid, p.bot_id, p.timeframe, p.version,
+        p.entry_ts, p.entry_price, p.initial_qty_tao, p.remaining_qty_tao, p.initial_notional_usdt,
+        p.initial_stop_price, p.stop_price, p.risk_per_tao, p.risk_pct,
+        p.tp1_price, p.tp2_price, p.tp3_price, p.fees_usdt, -p.fees_usdt,
+        p.ob_low, p.ob_high, p.ifvg_low, p.ifvg_high, p.fills_json, p.notes,
+      );
+      return Number(r.lastInsertRowid);
+    },
+    updateObIfvgOpen(id: number, p: {
+      remaining_qty_tao: number; stop_price: number;
+      tp1_hit: boolean; tp2_hit: boolean; tp3_hit: boolean; risk_free_armed: boolean;
+      gross_usdt: number; fees_usdt: number; net_usdt: number; fills_json: string;
+    }) {
+      db.prepare(`
+        UPDATE ob_ifvg_trades
+        SET remaining_qty_tao=?, stop_price=?, tp1_hit=?, tp2_hit=?, tp3_hit=?, risk_free_armed=?,
+            gross_usdt=?, fees_usdt=?, net_usdt=?, fills_json=?
+        WHERE id=?
+      `).run(
+        p.remaining_qty_tao, p.stop_price,
+        p.tp1_hit ? 1 : 0, p.tp2_hit ? 1 : 0, p.tp3_hit ? 1 : 0, p.risk_free_armed ? 1 : 0,
+        p.gross_usdt, p.fees_usdt, p.net_usdt, p.fills_json, id,
+      );
+    },
+    closeObIfvgTrade(tradeUid: string, p: {
+      remaining_qty_tao: number; stop_price: number;
+      tp1_hit: boolean; tp2_hit: boolean; tp3_hit: boolean; risk_free_armed: boolean;
+      exit_ts: number; avg_exit_price: number; exit_reason: string;
+      gross_usdt: number; fees_usdt: number; net_usdt: number; net_pct: number; r_multiple: number;
+      fills_json: string;
+    }) {
+      db.prepare(`
+        UPDATE ob_ifvg_trades
+        SET status='CLOSED', remaining_qty_tao=0, stop_price=?, tp1_hit=?, tp2_hit=?, tp3_hit=?, risk_free_armed=?,
+            exit_ts=?, avg_exit_price=?, exit_reason=?, gross_usdt=?, fees_usdt=?, net_usdt=?, net_pct=?, r_multiple=?, fills_json=?
+        WHERE trade_uid=?
+      `).run(
+        p.stop_price,
+        p.tp1_hit ? 1 : 0, p.tp2_hit ? 1 : 0, p.tp3_hit ? 1 : 0, p.risk_free_armed ? 1 : 0,
+        p.exit_ts, p.avg_exit_price, p.exit_reason,
+        p.gross_usdt, p.fees_usdt, p.net_usdt, p.net_pct, p.r_multiple, p.fills_json, tradeUid,
+      );
+    },
+    getObIfvgTrades(limit = 60, botId?: string) {
+      if (botId) {
+        return db.prepare('SELECT * FROM ob_ifvg_trades WHERE bot_id=? ORDER BY entry_ts DESC LIMIT ?').all(botId, limit) as Array<Record<string, unknown>>;
+      }
+      return db.prepare('SELECT * FROM ob_ifvg_trades ORDER BY entry_ts DESC LIMIT ?').all(limit) as Array<Record<string, unknown>>;
+    },
+    clearObIfvgTrades(botId?: string) {
+      if (botId) db.prepare('DELETE FROM ob_ifvg_trades WHERE bot_id=?').run(botId);
+      else db.exec('DELETE FROM ob_ifvg_trades;');
     },
   };
 }
