@@ -3,7 +3,7 @@
 .ENV
 *.env
 .env.*
-
+/.agents
 # Dependencies
 node_modules/
 
