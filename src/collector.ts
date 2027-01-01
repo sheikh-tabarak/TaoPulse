@@ -11,6 +11,7 @@ import {
 } from './binance.ts';
 import { evaluateReadiness, type ReadinessResult } from './predictor.ts';
 import { fetchLiveNews } from './news.ts';
+import { evaluateMarketEfficiency, type EfficiencyReport } from './efficiency.ts';
 import {
   aggregateCandles,
   defaultObIfvgConfig,
@@ -80,7 +81,7 @@ export interface LiveState {
   account: AccountStatus;
   paper: {
     autoEnabled: boolean;
-    mode: 'SMART' | 'ACTIVE';
+    mode: 'EFFICIENT' | 'SMART' | 'ACTIVE';
     tradeSizePct: number;
     startUsdt: number;
     feeRtPct: number;
@@ -89,6 +90,9 @@ export interface LiveState {
     holdMinutes: number;
     tpPct: number;
     slPct: number;
+    lockArmNetPct: number;
+    lockFloorNetPct: number;
+    profitLockArmed: boolean;
     equityUsdt: number;
     liveBalanceUsdt: number;
     totalPnlUsdt: number;
@@ -130,6 +134,7 @@ export interface LiveState {
     regimeMode: 'AUTO' | 'd7' | 'd30' | 'd90' | 'all';
   };
   obIfvgBots: BotSnapshot[];
+  efficiency: EfficiencyReport | null;
   errors: string[];
 }
 
@@ -183,15 +188,18 @@ export function startCollector(
     },
     paper: {
       autoEnabled: true,
-      mode: 'SMART',
+      mode: 'EFFICIENT',
       tradeSizePct: 25,
       startUsdt: initialConfig.paperStartUsdt,
       feeRtPct: initialConfig.paperFeeRt * 100,
-      flushThresholdPct: initialConfig.flushThresholdPct,
+      flushThresholdPct: -1.0,
       btcFlushThresholdPct: initialConfig.btcFlushThresholdPct,
-      holdMinutes: initialConfig.paperHoldMinutes,
-      tpPct: initialConfig.paperTpPct,
-      slPct: initialConfig.paperSlPct,
+      holdMinutes: 20,
+      tpPct: 0,
+      slPct: 1.0,
+      lockArmNetPct: 0.20,
+      lockFloorNetPct: 0.05,
+      profitLockArmed: false,
       equityUsdt: initialConfig.paperStartUsdt,
       liveBalanceUsdt: initialConfig.paperStartUsdt,
       totalPnlUsdt: 0,
@@ -213,7 +221,7 @@ export function startCollector(
       dailyPnlUsdt: 0,
       maxDailyLossUsdt: 30,
       halted: false,
-      trailArmPct: 0.50, // verified winner: trail +0.50%/0.20%, SL -0.80% (uncapped TP!)
+      trailArmPct: 0.55, // verified 365d Strategy J winner: +0.55%/0.20%, Profit-Lock +0.20%->+0.05% net, SL -1.0%
       trailGivebackPct: 0.20,
       peakGrossPct: 0,
       armedKnife: null,
@@ -226,6 +234,7 @@ export function startCollector(
       regimeMode: 'AUTO',
     },
     obIfvgBots: [],
+    efficiency: null,
     errors: [],
   };
 
@@ -520,12 +529,13 @@ export function startCollector(
   };
 
   let lastPaperExitTs = 0;
+  let lastPaperExitWasLoss = false;
 
   function loadPersistedPaperConfig() {
     const saved = store.getKv<Partial<LiveState['paper']>>('paper_bot_config');
     if (!saved) return;
     if (typeof saved.autoEnabled === 'boolean') state.paper.autoEnabled = saved.autoEnabled;
-    if (saved.mode === 'SMART' || saved.mode === 'ACTIVE') state.paper.mode = saved.mode;
+    if (saved.mode === 'EFFICIENT' || saved.mode === 'SMART' || saved.mode === 'ACTIVE') state.paper.mode = saved.mode;
     if (Number.isFinite(saved.tradeSizePct)) state.paper.tradeSizePct = Math.max(5, Math.min(100, Number(saved.tradeSizePct)));
     if (Number.isFinite(saved.startUsdt) && Number(saved.startUsdt) >= 10) state.paper.startUsdt = Number(saved.startUsdt);
     if (Number.isFinite(saved.feeRtPct)) state.paper.feeRtPct = Math.max(0, Math.min(1, Number(saved.feeRtPct)));
@@ -534,6 +544,10 @@ export function startCollector(
     if (Number.isFinite(saved.holdMinutes)) state.paper.holdMinutes = Math.max(1, Math.min(240, Math.round(Number(saved.holdMinutes))));
     if (Number.isFinite(saved.tpPct)) state.paper.tpPct = Math.max(0, Math.min(20, Number(saved.tpPct)));
     if (Number.isFinite(saved.slPct)) state.paper.slPct = Math.max(0, Math.min(20, Number(saved.slPct)));
+    if (Number.isFinite(saved.lockArmNetPct)) state.paper.lockArmNetPct = Math.max(0, Math.min(5, Number(saved.lockArmNetPct)));
+    if (Number.isFinite(saved.lockFloorNetPct)) state.paper.lockFloorNetPct = Math.max(0, Math.min(5, Number(saved.lockFloorNetPct)));
+    if (Number.isFinite(saved.trailArmPct)) state.paper.trailArmPct = Math.max(0.1, Math.min(10, Number(saved.trailArmPct)));
+    if (Number.isFinite(saved.trailGivebackPct)) state.paper.trailGivebackPct = Math.max(0.05, Math.min(5, Number(saved.trailGivebackPct)));
     if (Number.isFinite(saved.maxDailyLossUsdt) && Number(saved.maxDailyLossUsdt) >= 1) state.paper.maxDailyLossUsdt = Number(saved.maxDailyLossUsdt);
   }
 
@@ -549,6 +563,10 @@ export function startCollector(
       holdMinutes: state.paper.holdMinutes,
       tpPct: state.paper.tpPct,
       slPct: state.paper.slPct,
+      lockArmNetPct: state.paper.lockArmNetPct,
+      lockFloorNetPct: state.paper.lockFloorNetPct,
+      trailArmPct: state.paper.trailArmPct,
+      trailGivebackPct: state.paper.trailGivebackPct,
       maxDailyLossUsdt: state.paper.maxDailyLossUsdt,
     });
   }
@@ -574,7 +592,10 @@ export function startCollector(
         realized += pnl;
         totalFees += feeUsd;
         if ((t.exit_ts ?? 0) >= dayStart) dailyPnl += pnl;
-        if ((t.exit_ts ?? 0) > lastPaperExitTs) lastPaperExitTs = t.exit_ts ?? 0;
+        if ((t.exit_ts ?? 0) > lastPaperExitTs) {
+          lastPaperExitTs = t.exit_ts ?? 0;
+          lastPaperExitWasLoss = pnl < 0;
+        }
         if (pnl > 0) wins++;
         else losses++;
       }
@@ -582,7 +603,7 @@ export function startCollector(
     state.paper.realizedPnlUsdt = realized;
     state.paper.totalFeesUsdt = totalFees;
     state.paper.dailyPnlUsdt = dailyPnl;
-    state.paper.halted = state.paper.mode === 'SMART' && dailyPnl <= -state.paper.maxDailyLossUsdt;
+    state.paper.halted = state.paper.mode !== 'ACTIVE' && dailyPnl <= -state.paper.maxDailyLossUsdt;
     state.paper.equityUsdt = Math.max(0, state.paper.startUsdt + realized);
     state.paper.openPositionId = openRow?.id ?? null;
     state.paper.openEntryPrice = openRow?.entry_price ?? null;
@@ -621,6 +642,7 @@ export function startCollector(
   function checkLiveBarriers() {
     if (!state.paper.openPositionId || !state.paper.openEntryPrice) {
       state.paper.peakGrossPct = 0;
+      state.paper.profitLockArmed = false;
       return;
     }
     const open = store.getPaperTrades(20).find(t => t.id === state.paper.openPositionId);
@@ -637,22 +659,33 @@ export function startCollector(
     const grossPct = ((exitRef - state.paper.openEntryPrice) / state.paper.openEntryPrice) * 100;
     const netPct = grossPct - state.paper.feeRtPct;
     if (grossPct > state.paper.peakGrossPct) state.paper.peakGrossPct = grossPct;
+    const peakNetPct = state.paper.peakGrossPct - state.paper.feeRtPct;
     const heldMin = state.paper.openEntryTs ? (Date.now() - state.paper.openEntryTs) / 60_000 : 0;
 
-    // Instant fee-covered exit (no waiting for 1m candle!) + Armed Trailing Stop + Hard SL + Time Stop
-    // If price jumps higher than TP% (e.g. $179.30/$179.40/$179.50 > $179.20), fills at the HIGHER live bid/VWAP!
+    // Small-Profit Lock Ratchet (Strategy J — 365d verified 71.4% WR, PF 1.49):
+    // Once net profit hits lockArmNetPct (+0.20% net), auto-sell if it slips back to lockFloorNetPct (+0.05% net)
+    if (state.paper.lockArmNetPct > 0 && peakNetPct >= state.paper.lockArmNetPct) {
+      state.paper.profitLockArmed = true;
+    }
+
     let reason: string | null = null;
     if (state.paper.slPct > 0 && grossPct <= -state.paper.slPct) {
       reason = `SL_${grossPct.toFixed(2)}%`;
     } else if (state.paper.tpPct > 0 && grossPct >= state.paper.tpPct && netPct > 0) {
       reason = `INSTANT_TP_+${grossPct.toFixed(2)}%`;
     } else if (
+      state.paper.profitLockArmed &&
+      state.paper.lockFloorNetPct >= 0 &&
+      netPct <= state.paper.lockFloorNetPct
+    ) {
+      reason = `PROFIT_LOCK_+${Math.max(0, netPct).toFixed(2)}%`;
+    } else if (
       state.paper.peakGrossPct >= state.paper.trailArmPct &&
       state.paper.peakGrossPct - grossPct >= state.paper.trailGivebackPct &&
       netPct > 0
     ) {
       reason = `TRAIL_${state.paper.peakGrossPct.toFixed(2)}→${grossPct.toFixed(2)}%`;
-    } else if (state.readiness && state.readiness.sellPct >= 72 && netPct > 0.03) {
+    } else if (state.readiness && state.readiness.sellPct >= 70 && heldMin >= 2 && netPct > 0.03) {
       reason = `SELL_SIG_${state.readiness.sellPct}%`;
     } else if (heldMin >= state.paper.holdMinutes) {
       reason = `TIME_${state.paper.holdMinutes}M`;
@@ -660,6 +693,7 @@ export function startCollector(
     if (reason) {
       store.closePaperTrade(state.paper.openPositionId, Date.now(), exitRef, reason, state.paper.feeRtPct / 100);
       state.paper.peakGrossPct = 0;
+      state.paper.profitLockArmed = false;
       state.paper.lastDecision = `SOLD TAO (${reason}) @ $${exitRef.toFixed(2)} — net ${netPct >= 0 ? '+' : ''}${netPct.toFixed(2)}%`;
       recomputePaperSummary();
       onUpdate();
@@ -765,12 +799,25 @@ export function startCollector(
 
   function updatePaperConfig(patch: Partial<LiveState['paper']>) {
     if (typeof patch.autoEnabled === 'boolean') state.paper.autoEnabled = patch.autoEnabled;
-    if (patch.mode === 'SMART' || patch.mode === 'ACTIVE') {
+    if (patch.mode === 'EFFICIENT' || patch.mode === 'SMART' || patch.mode === 'ACTIVE') {
       state.paper.mode = patch.mode;
       state.paper.armedKnife = null;
-      state.paper.lastDecision = patch.mode === 'ACTIVE'
-        ? `ACTIVE Mock Mode ON — trading ${state.paper.tradeSizePct}% of $${state.paper.equityUsdt.toFixed(2)} balance on live 1m setups`
-        : 'SMART Mode ON — waiting for panic flush or BUY ≥ 60%';
+      if (patch.mode === 'EFFICIENT') {
+        // Apply Strategy J verified 365d winner defaults unless caller explicitly overrides them
+        if (!Number.isFinite(patch.flushThresholdPct)) state.paper.flushThresholdPct = -1.0;
+        if (!Number.isFinite(patch.slPct)) state.paper.slPct = 1.0;
+        if (!Number.isFinite(patch.tpPct)) state.paper.tpPct = 0;
+        if (!Number.isFinite(patch.holdMinutes)) state.paper.holdMinutes = 20;
+        if (!Number.isFinite(patch.lockArmNetPct)) state.paper.lockArmNetPct = 0.20;
+        if (!Number.isFinite(patch.lockFloorNetPct)) state.paper.lockFloorNetPct = 0.05;
+        state.paper.trailArmPct = 0.55;
+        state.paper.trailGivebackPct = 0.20;
+        state.paper.lastDecision = 'EFFICIENT Mode ON (365d verified: 71.4% WR, PF 1.49) — Profit-Lock +0.20%→+0.05% net, skipping condensed/down markets';
+      } else if (patch.mode === 'ACTIVE') {
+        state.paper.lastDecision = `ACTIVE Mock Mode ON — trading ${state.paper.tradeSizePct}% of $${state.paper.equityUsdt.toFixed(2)} balance on live 1m setups (high fee drag!)`;
+      } else {
+        state.paper.lastDecision = 'SMART Mode ON — waiting for panic flush or BUY ≥ 60%';
+      }
     }
     if (Number.isFinite(patch.tradeSizePct)) state.paper.tradeSizePct = Math.max(5, Math.min(100, Number(patch.tradeSizePct)));
     if (Number.isFinite(patch.startUsdt) && Number(patch.startUsdt) >= 10) {
@@ -783,9 +830,14 @@ export function startCollector(
     if (Number.isFinite(patch.feeRtPct)) state.paper.feeRtPct = Math.max(0, Math.min(1, Number(patch.feeRtPct)));
     if (Number.isFinite(patch.tpPct)) state.paper.tpPct = Math.max(0, Math.min(20, Number(patch.tpPct)));
     if (Number.isFinite(patch.slPct)) state.paper.slPct = Math.max(0, Math.min(20, Number(patch.slPct)));
+    if (Number.isFinite(patch.lockArmNetPct)) state.paper.lockArmNetPct = Math.max(0, Math.min(5, Number(patch.lockArmNetPct)));
+    if (Number.isFinite(patch.lockFloorNetPct)) state.paper.lockFloorNetPct = Math.max(0, Math.min(5, Number(patch.lockFloorNetPct)));
+    if (Number.isFinite(patch.trailArmPct)) state.paper.trailArmPct = Math.max(0.1, Math.min(10, Number(patch.trailArmPct)));
+    if (Number.isFinite(patch.trailGivebackPct)) state.paper.trailGivebackPct = Math.max(0.05, Math.min(5, Number(patch.trailGivebackPct)));
     if (Number.isFinite(patch.maxDailyLossUsdt) && Number(patch.maxDailyLossUsdt) >= 1) state.paper.maxDailyLossUsdt = Number(patch.maxDailyLossUsdt);
     persistPaperConfig();
     recomputePaperSummary();
+    refreshEfficiency();
     onUpdate();
     return state.paper;
   }
@@ -921,8 +973,45 @@ export function startCollector(
     };
   }
 
+  function refreshEfficiency(closedBar?: CandleRow) {
+    const recent = store.getCandles('TAOUSDT', '1m', 190);
+    if (closedBar) {
+      if (!recent.length || recent[recent.length - 1].open_time < closedBar.open_time) recent.push(closedBar);
+      else if (recent[recent.length - 1].open_time === closedBar.open_time) recent[recent.length - 1] = closedBar;
+    } else if (state.last1mCandle) {
+      if (!recent.length || recent[recent.length - 1].open_time < state.last1mCandle.open_time) recent.push(state.last1mCandle);
+      else if (recent[recent.length - 1].open_time === state.last1mCandle.open_time) recent[recent.length - 1] = state.last1mCandle;
+    }
+    const cdMs = (lastPaperExitWasLoss ? 10 : 5) * 60_000;
+    const cooldownRemainingSec = lastPaperExitTs > 0 ? Math.max(0, (lastPaperExitTs + cdMs - Date.now()) / 1000) : 0;
+    const tech = computeLiveTechnicals();
+    const newsSum = state.newsSummary ?? store.getNewsSentimentSummary(48);
+    state.efficiency = evaluateMarketEfficiency({
+      candles1m: recent,
+      taoPrice: state.bid > 0 ? state.bid : state.taoPrice,
+      tao1mPct: state.last1mReturnPct,
+      tao5mPct: tech.tao5mPct,
+      btc1mPct: state.btc1mReturnPct,
+      spreadPct: state.spreadPct,
+      normOfi: state.normOfi,
+      imbalance20: state.imbalance20,
+      takerBuyPct1m: state.takerBuyPct1m,
+      sweepSlippageBp: state.sweepSlippageBp,
+      buyPct: state.readiness?.buyPct ?? 0,
+      sellPct: state.readiness?.sellPct ?? 0,
+      feeRtPct: state.paper.feeRtPct,
+      newsShockRisk: Boolean(newsSum.shockRisk),
+      obIfvgBots: state.obIfvgBots,
+      cooldownRemainingSec,
+      flushThresholdPct: state.paper.flushThresholdPct,
+      minRvolFlush: 2.0,
+    });
+    return state.efficiency;
+  }
+
   function refreshReadiness() {
     state.readiness = evaluateReadiness(computeReadinessInput(state.mockBot.horizonMin).input);
+    refreshEfficiency();
   }
 
   function recordPrediction(mode: 'MANUAL' | 'AUTO_1M', forcedDir?: 'BUY' | 'DOWN' | 'SKIP', horizonOverride?: number) {
@@ -1022,6 +1111,48 @@ export function startCollector(
     // Risk guardrail: skip when spread blows out dangerously wide
     if (state.spreadPct > 0.12) {
       state.paper.lastDecision = `SKIPPED — spread too wide (${state.spreadPct.toFixed(3)}% > 0.12%)`;
+      return;
+    }
+
+    // --- EFFICIENT Mode (Strategy J — 365d verified: 71.4% WR, PF 1.49, 1.06% DD) ---
+    if (state.paper.mode === 'EFFICIENT') {
+      const eff = refreshEfficiency(closedBar);
+      if (!eff.canBuy || !eff.trigger) {
+        state.paper.lastDecision = eff.summary;
+        return;
+      }
+      const rawPrice = state.ask > 0 ? state.ask : closedBar.close;
+      const pct = Math.min(state.paper.tradeSizePct / 100, eff.sizePct);
+      const targetNotional = Math.max(5, Math.min(state.paper.equityUsdt, state.paper.equityUsdt * pct));
+      let entryPrice = rawPrice;
+      if (lastAsks.length > 0 && rawPrice > 0) {
+        try {
+          const sw = sweep('BUY', lastAsks, targetNotional / rawPrice);
+          if (sw.vwap) entryPrice = sw.vwap;
+        } catch {}
+      }
+      const qty = Math.floor((targetNotional / entryPrice) * 10_000) / 10_000;
+      const actualNotional = qty * entryPrice;
+      if (actualNotional < 5 || qty <= 0) {
+        state.paper.lastDecision = `EFFICIENT SKIPPED — below Binance $5.00 minNotional`;
+        return;
+      }
+      store.openPaperTrade({
+        trigger_type: eff.trigger,
+        signal_ts: Date.now(),
+        entry_ts: Date.now(),
+        entry_price: entryPrice,
+        qty_tao: qty,
+        notional_usdt: actualNotional,
+        fee_rt_pct: state.paper.feeRtPct,
+        hold_target_min: state.paper.holdMinutes,
+        notes: `bbw=${eff.bbwPct.toFixed(2)}%, rvol=${eff.rvol20m.toFixed(2)}x, htf=${eff.htfTrend}, ob=${eff.obConfluence ? 'YES' : 'NO'}, lock=${state.paper.lockArmNetPct}%->${state.paper.lockFloorNetPct}%`,
+      });
+      state.paper.peakGrossPct = 0;
+      state.paper.profitLockArmed = false;
+      state.paper.lastDecision = `EFFICIENT BUY ${qty.toFixed(4)} TAO ($${actualNotional.toFixed(2)}) @ $${entryPrice.toFixed(2)} [${eff.trigger}] — Profit-Lock armed @ +${state.paper.lockArmNetPct}% net`;
+      recomputePaperSummary();
+      onUpdate();
       return;
     }
 

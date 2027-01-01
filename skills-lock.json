@@ -1,0 +1,21 @@
+{
+  "skills": {
+    "backtesting-frameworks": {
+      "commit": "6bd882757248cbe78282d8625b61fec169bf3045",
+      "computedHash": "06911073e6cb32003d4057134ab32548e7efd59d87e878c9f7f8915ca06ac260",
+      "ref": "6bd882757248cbe78282d8625b61fec169bf3045",
+      "skillPath": "plugins/quantitative-trading/skills/backtesting-frameworks/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "trading-skills-navigator": {
+      "commit": "bb99b25cc901c7cdfbe4e4b42fd1929903c86119",
+      "computedHash": "a163a188d5f9f8e6d2bd6260ffbd8ad82ad48d71a528f55dbfe24b63c709a7c0",
+      "ref": "bb99b25cc901c7cdfbe4e4b42fd1929903c86119",
+      "skillPath": "skills/trading-skills-navigator/SKILL.md",
+      "source": "tradermonty/claude-trading-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

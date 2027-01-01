@@ -290,8 +290,9 @@
           <input id="inpStart" type="number" min="10" step="50" value="1000" style="width:94px;" title="Starting balance ($)" />
           <button onclick="resetWallet()" style="color:var(--muted);">Reset $</button>
           <select id="selMode" onchange="updateMode()">
-            <option value="ACTIVE">ACTIVE</option>
+            <option value="EFFICIENT">EFFICIENT</option>
             <option value="SMART">SMART</option>
+            <option value="ACTIVE">ACTIVE</option>
           </select>
           <button onclick="toggleAuto()" id="btnToggleAuto">Pause</button>
           <button onclick="buyNow()" style="background:rgba(16,216,139,0.16);border-color:rgba(16,216,139,0.45);color:var(--green);">+ Buy Now</button>
@@ -407,8 +408,8 @@ function renderPortfolio(live) {
   if (taoPrice > 0) $('liveTicker').textContent = `TAO $${fmt(taoPrice, 2)}`;
 
   autoEnabled = Boolean(p.autoEnabled);
-  $('modeBadge').textContent = `MODE: ${p.mode || 'SMART'}`;
-  $('autoStateBadge').textContent = p.halted ? 'HALTED' : (autoEnabled ? 'AUTO ON' : 'PAUSED');
+  $('modeBadge').textContent = `MODE: ${p.mode || 'EFFICIENT'}`;
+  $('autoStateBadge').textContent = p.halted ? 'HALTED' : (autoEnabled ? (p.profitLockArmed ? 'LOCKED GREEN ✓' : (live.efficiency?.state || 'AUTO ON')) : 'PAUSED');
   $('btnToggleAuto').textContent = autoEnabled ? 'Pause' : 'Start';
   if (document.activeElement !== $('selMode') && p.mode) $('selMode').value = p.mode;
   if (document.activeElement !== $('inpStart')) $('inpStart').value = String(p.startUsdt);

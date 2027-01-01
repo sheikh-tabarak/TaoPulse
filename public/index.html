@@ -295,9 +295,10 @@
         <div class="card-head">
           <span class="card-title">Mock Trading Bot (Live Balance &amp; P&amp;L)</span>
           <div style="display:flex;gap:5px;align-items:center;">
-            <select id="cfgMode" onchange="savePaperCfg()" style="padding:2px 6px;font-size:10px;font-weight:700;" title="ACTIVE trades every ~1-2m for live P&L tracking; SMART waits for panic flushes">
-              <option value="ACTIVE">ACTIVE (Frequent)</option>
+            <select id="cfgMode" onchange="savePaperCfg()" style="padding:2px 6px;font-size:10px;font-weight:700;" title="EFFICIENT (365d verified: 71.4% WR, PF 1.49): skips condensed/down tape + Profit-Lock Ratchet">
+              <option value="EFFICIENT">EFFICIENT (71% W)</option>
               <option value="SMART">SMART (Flush Gate)</option>
+              <option value="ACTIVE">ACTIVE (High Fee)</option>
             </select>
             <label class="badge" style="cursor:pointer;"><input type="checkbox" id="autoToggle" checked style="margin:0 4px 0 0;cursor:pointer;" /> Auto</label>
             <span class="badge" id="paperStatus">WATCHING</span>
@@ -324,7 +325,8 @@
         <div class="kpi-sub" id="paperSub">Fee 0.15% RT (BNB) · Hold 15m</div>
         <div class="meter">
           <div id="paperDecision" style="font-size:11px;margin-bottom:4px;color:var(--amber);">Waiting for setup...</div>
-          <div>TAO 1m: <strong id="sigTao1m">--</strong> <span class="muted" id="sigTaoTrig">(≤ -1.20%)</span> · BTC 1m: <strong id="sigBtc1m">--</strong> <span class="muted" id="sigBtcTrig">(≤ -0.50%)</span></div>
+          <div>TAO 1m: <strong id="sigTao1m">--</strong> <span class="muted" id="sigTaoTrig">(≤ -1.00%)</span> · BTC 1m: <strong id="sigBtc1m">--</strong> <span class="muted" id="sigBtcTrig">(≤ -0.50%)</span></div>
+          <div id="effStrip" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;"></div>
         </div>
         <div style="display:flex;gap:6px;margin-top:8px;">
           <button onclick="paperBuy()" id="btnPaperBuy" style="flex:1;background:rgba(22,199,132,0.16);border-color:rgba(22,199,132,0.5);color:var(--green);font-weight:700;">Paper Buy ($25)</button>
@@ -340,6 +342,11 @@
           <label>TP%<input id="cfgTp" type="number" step="0.05" value="0" title="0 = uncapped trailing stop" style="width:100%;padding:3px 5px;font-size:11px;" /></label>
           <label>SL%<input id="cfgSl" type="number" step="0.1" value="0.8" style="width:100%;padding:3px 5px;font-size:11px;" /></label>
           <label>Hold(m)<input id="cfgHold" type="number" step="1" value="15" style="width:100%;padding:3px 5px;font-size:11px;" /></label>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:4px;font-size:10px;" class="muted">
+          <label>Lock Arm %<input id="cfgLockArm" type="number" step="0.05" min="0" max="5" value="0.20" title="Once net profit reaches this %, lock the floor below" style="width:100%;padding:3px 5px;font-size:11px;" /></label>
+          <label>Lock Floor %<input id="cfgLockFloor" type="number" step="0.05" min="0" max="5" value="0.05" title="Minimum net profit locked after fees" style="width:100%;padding:3px 5px;font-size:11px;" /></label>
+          <label>Trail %<input id="cfgTrailArm" type="number" step="0.05" min="0.1" max="10" value="0.55" title="Gross profit % to start wide trailing" style="width:100%;padding:3px 5px;font-size:11px;" /></label>
         </div>
         <div style="margin-top:5px;display:flex;justify-content:space-between;align-items:center;gap:6px;">
           <button onclick="resetPaper()" style="padding:3px 8px;font-size:10px;color:var(--muted);">Reset w/ Start $</button>
@@ -617,8 +624,8 @@ function applyLive(live, counts) {
           return `<span class="${p.unrealizedPct >= 0 ? 'up' : 'down'}">Open ${p.openQtyTao.toFixed(4)} TAO ($${fmtNum(p.openNotionalUsdt, 2)}): ${p.unrealizedPct >= 0 ? '+' : ''}${p.unrealizedPct.toFixed(2)}% (${p.unrealizedPnlUsdt >= 0 ? '+' : ''}$${p.unrealizedPnlUsdt.toFixed(2)})</span> · Free $${(p.freeUsdt ?? p.equityUsdt).toFixed(2)} · BE $${be.toFixed(2)} · Exit ${tp}`;
         })()
       : `Free USDT: $${fmtNum(p.freeUsdt ?? p.equityUsdt, 2)} · 0.0000 TAO · Next trade: ${p.tradeSizePct ?? 25}% ($${fmtNum((p.equityUsdt * (p.tradeSizePct ?? 25)) / 100, 2)})`;
-    $('paperSub').textContent = `Mode: ${p.mode || 'SMART'} · Fee ${p.feeRtPct.toFixed(2)}% RT · TP ${p.tpPct}% / SL ${p.slPct}% · Hold ${p.holdMinutes}m · Day ${p.dailyPnlUsdt >= 0 ? '+' : ''}$${p.dailyPnlUsdt.toFixed(2)}`;
-    $('paperStatus').textContent = p.halted ? 'HALTED' : (p.openPositionId ? 'IN TAO' : (p.armedKnife?.active ? 'ARMED ⏳' : (p.autoEnabled ? (p.mode === 'ACTIVE' ? 'ACTIVE' : 'SMART') : 'PAUSED')));
+    $('paperSub').textContent = `Mode: ${p.mode || 'EFFICIENT'} · Fee ${p.feeRtPct.toFixed(2)}% RT · Lock +${(p.lockArmNetPct ?? 0.2).toFixed(2)}%→+${(p.lockFloorNetPct ?? 0.05).toFixed(2)}% · SL ${p.slPct}% · ${p.holdMinutes}m`;
+    $('paperStatus').textContent = p.halted ? 'HALTED' : (p.openPositionId ? (p.profitLockArmed ? 'LOCKED GREEN ✓' : 'IN TAO') : (p.armedKnife?.active ? 'ARMED ⏳' : (p.autoEnabled ? (live.efficiency?.state || p.mode || 'EFFICIENT') : 'PAUSED')));
     if (p.lastDecision) $('paperDecision').textContent = p.lastDecision;
     $('sigTaoTrig').textContent = p.mode === 'ACTIVE' ? `(≥ 0.08% or dip)` : `(≤ ${p.flushThresholdPct.toFixed(2)}%)`;
     $('sigBtcTrig').textContent = `(≤ ${p.btcFlushThresholdPct.toFixed(2)}%)`;
@@ -631,6 +638,23 @@ function applyLive(live, counts) {
     if (document.activeElement !== $('cfgTp')) $('cfgTp').value = String(p.tpPct);
     if (document.activeElement !== $('cfgSl')) $('cfgSl').value = String(p.slPct);
     if (document.activeElement !== $('cfgHold')) $('cfgHold').value = String(p.holdMinutes);
+    if (document.activeElement !== $('cfgLockArm') && p.lockArmNetPct != null) $('cfgLockArm').value = String(p.lockArmNetPct);
+    if (document.activeElement !== $('cfgLockFloor') && p.lockFloorNetPct != null) $('cfgLockFloor').value = String(p.lockFloorNetPct);
+    if (document.activeElement !== $('cfgTrailArm') && p.trailArmPct != null) $('cfgTrailArm').value = String(p.trailArmPct);
+    if ($('effStrip') && live.efficiency) {
+      const e = live.efficiency;
+      const bbwCls = e.isCondensed ? 'BEARISH' : 'BULLISH';
+      const htfCls = e.htfTrend === 'UP' ? 'BULLISH' : (e.htfTrend === 'DOWN' ? 'BEARISH' : 'MIXED');
+      const rvolCls = e.rvol20m >= 2.0 ? 'BULLISH' : (e.rvol20m < 0.8 ? 'BEARISH' : '');
+      const obCls = e.obConfluence ? 'BULLISH' : '';
+      $('effStrip').innerHTML = [
+        `<span class="pill ${bbwCls}">BBW ${e.bbwPct.toFixed(2)}%${e.isCondensed ? ' SQUEEZE' : ''}</span>`,
+        `<span class="pill ${rvolCls}">RVOL ${e.rvol20m.toFixed(1)}×</span>`,
+        `<span class="pill ${e.atrToFeeRatio >= 1 ? 'BULLISH' : 'BEARISH'}">ATR/Fee ${e.atrToFeeRatio.toFixed(1)}×</span>`,
+        `<span class="pill ${htfCls}">HTF ${e.htfTrend}</span>`,
+        `<span class="pill ${obCls}">OB ${e.obConfluence ? 'HIT✓' : '—'}</span>`,
+      ].join('');
+    }
   }
   const t1 = live.last1mReturnPct || 0;
   const b1 = live.btc1mReturnPct || 0;
@@ -1262,6 +1286,9 @@ async function savePaperCfg() {
       tpPct: Number($('cfgTp').value),
       slPct: Number($('cfgSl').value),
       holdMinutes: Number($('cfgHold').value),
+      lockArmNetPct: Number($('cfgLockArm').value),
+      lockFloorNetPct: Number($('cfgLockFloor').value),
+      trailArmPct: Number($('cfgTrailArm').value),
     }),
   });
   await loadState();
