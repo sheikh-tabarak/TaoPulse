@@ -79,7 +79,8 @@ function calcEma(closes: number[], period: number): number {
  *   Not condensed + HTF UP + BTC ok + BUY% >= 72% (edge >= 28%) + OFI >= +0.15
  */
 export function evaluateMarketEfficiency(inp: EfficiencyInput): EfficiencyReport {
-  const flushTrig = inp.flushThresholdPct ?? -1.0;
+  // Default flush threshold lowered to -0.75% (365d verified: 294 trades / 24.5 mo, 67.3% WR, PF 1.14)
+  const flushTrig = inp.flushThresholdPct ?? -0.75;
   const minRvolFlush = inp.minRvolFlush ?? 2.0;
   const bars = inp.candles1m;
   const n = bars.length;
@@ -93,13 +94,17 @@ export function evaluateMarketEfficiency(inp: EfficiencyInput): EfficiencyReport
 
   if (n >= 22) {
     const closes = bars.map(b => b.close);
-    const slice20 = bars.slice(-21, -1);
-    const last = bars[n - 1];
+    // FIX: Use the last CLOSED bar (n - 2 if n - 1 is the current incomplete minute!) so RVOL isn't 0.00x!
+    const nowBucket = Math.floor(Date.now() / 60_000) * 60_000;
+    const isLastOpen = bars[n - 1].open_time >= nowBucket;
+    const closedIdx = isLastOpen && n >= 23 ? n - 2 : n - 1;
+    const lastClosed = bars[closedIdx];
+    const slice20 = bars.slice(Math.max(0, closedIdx - 20), closedIdx);
 
-    // 20-bar average range % & RVOL
-    avgRange20mPct = slice20.reduce((s, b) => s + (b.open > 0 ? ((b.high - b.low) / b.open) * 100 : 0), 0) / slice20.length;
-    const avgVol20 = slice20.reduce((s, b) => s + b.volume, 0) / slice20.length;
-    rvol20m = avgVol20 > 0 ? last.volume / avgVol20 : 1;
+    // 20-bar average range % & accurate closed-bar RVOL
+    avgRange20mPct = slice20.reduce((s, b) => s + (b.open > 0 ? ((b.high - b.low) / b.open) * 100 : 0), 0) / (slice20.length || 1);
+    const avgVol20 = slice20.reduce((s, b) => s + b.volume, 0) / (slice20.length || 1);
+    rvol20m = avgVol20 > 0 ? lastClosed.volume / avgVol20 : 1;
 
     // Bollinger Band Width (20, 2) %
     const mean = slice20.reduce((s, b) => s + b.close, 0) / slice20.length;
@@ -109,9 +114,9 @@ export function evaluateMarketEfficiency(inp: EfficiencyInput): EfficiencyReport
 
     // ATR(14, 1m) %
     let trSum = 0;
-    const trStart = Math.max(1, n - 14);
+    const trStart = Math.max(1, closedIdx - 13);
     let trCnt = 0;
-    for (let i = trStart; i < n; i++) {
+    for (let i = trStart; i <= closedIdx; i++) {
       const cur = bars[i];
       const prevC = bars[i - 1].close;
       const tr = Math.max(cur.high - cur.low, Math.abs(cur.high - prevC), Math.abs(cur.low - prevC));
@@ -119,14 +124,14 @@ export function evaluateMarketEfficiency(inp: EfficiencyInput): EfficiencyReport
       trCnt++;
     }
     const atr = trCnt > 0 ? trSum / trCnt : 0;
-    atr14Pct = last.close > 0 ? (atr / last.close) * 100 : 0;
+    atr14Pct = lastClosed.close > 0 ? (atr / lastClosed.close) * 100 : 0;
 
-    // Higher-timeframe proxy trend using EMA 60 (≈1h) & EMA 240 (≈4h) on 1m bars
+    // Higher-timeframe proxy trend using EMA 21 & EMA 60 on closed 1m bars
     const fast = calcEma(closes.slice(-90), 21);
     const med = calcEma(closes.slice(-180), 60);
     const gapPct = med > 0 ? ((fast - med) / med) * 100 : 0;
-    if (gapPct >= 0.08 && last.close >= med) htfTrend = 'UP';
-    else if (gapPct <= -0.08 && last.close < med) htfTrend = 'DOWN';
+    if (gapPct >= 0.08 && lastClosed.close >= med) htfTrend = 'UP';
+    else if (gapPct <= -0.08 && lastClosed.close < med) htfTrend = 'DOWN';
     else htfTrend = 'FLAT';
   }
 

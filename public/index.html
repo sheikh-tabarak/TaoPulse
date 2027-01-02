@@ -653,7 +653,9 @@ function applyLive(live, counts) {
         `<span class="pill ${e.atrToFeeRatio >= 1 ? 'BULLISH' : 'BEARISH'}">ATR/Fee ${e.atrToFeeRatio.toFixed(1)}×</span>`,
         `<span class="pill ${htfCls}">HTF ${e.htfTrend}</span>`,
         `<span class="pill ${obCls}">OB ${e.obConfluence ? 'HIT✓' : '—'}</span>`,
-      ].join('');
+        live.strategyRadar?.diagnostics ? `<span class="pill ${live.strategyRadar.diagnostics.rsi15mCur < 32 ? 'BULLISH' : ''}">15m RSI ${live.strategyRadar.diagnostics.rsi15mCur}</span>` : '',
+        live.strategyRadar?.diagnostics?.bb15mLower ? `<span class="pill">BB2.5 $${live.strategyRadar.diagnostics.bb15mLower}</span>` : '',
+      ].filter(Boolean).join('');
     }
   }
   const t1 = live.last1mReturnPct || 0;

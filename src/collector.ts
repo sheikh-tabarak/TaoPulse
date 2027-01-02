@@ -12,6 +12,7 @@ import {
 import { evaluateReadiness, type ReadinessResult } from './predictor.ts';
 import { fetchLiveNews } from './news.ts';
 import { evaluateMarketEfficiency, type EfficiencyReport } from './efficiency.ts';
+import { scanMultiStrategies, type MultiStrategyEvaluation } from './strategies.ts';
 import {
   aggregateCandles,
   defaultObIfvgConfig,
@@ -77,7 +78,7 @@ export interface LiveState {
     open_interest_usdt: number;
   } | null;
   sentiment: { ts: number; value: number; label: string } | null;
-  newsSummary: { count: number; taoCount: number; avgScore: number; bull: number; bear: number; shockRisk: boolean; latestTaoTitle: string } | null;
+  newsSummary: { count: number; taoCount: number; avgScore: number; bull: number; bear: number; shockRisk: boolean; breakingShock?: boolean; latestTaoTitle: string } | null;
   account: AccountStatus;
   paper: {
     autoEnabled: boolean;
@@ -135,6 +136,7 @@ export interface LiveState {
   };
   obIfvgBots: BotSnapshot[];
   efficiency: EfficiencyReport | null;
+  strategyRadar: MultiStrategyEvaluation | null;
   errors: string[];
 }
 
@@ -235,6 +237,7 @@ export function startCollector(
     },
     obIfvgBots: [],
     efficiency: null,
+    strategyRadar: null,
     errors: [],
   };
 
@@ -804,7 +807,7 @@ export function startCollector(
       state.paper.armedKnife = null;
       if (patch.mode === 'EFFICIENT') {
         // Apply Strategy J verified 365d winner defaults unless caller explicitly overrides them
-        if (!Number.isFinite(patch.flushThresholdPct)) state.paper.flushThresholdPct = -1.0;
+        if (!Number.isFinite(patch.flushThresholdPct)) state.paper.flushThresholdPct = -0.75;
         if (!Number.isFinite(patch.slPct)) state.paper.slPct = 1.0;
         if (!Number.isFinite(patch.tpPct)) state.paper.tpPct = 0;
         if (!Number.isFinite(patch.holdMinutes)) state.paper.holdMinutes = 20;
@@ -986,7 +989,9 @@ export function startCollector(
     const cooldownRemainingSec = lastPaperExitTs > 0 ? Math.max(0, (lastPaperExitTs + cdMs - Date.now()) / 1000) : 0;
     const tech = computeLiveTechnicals();
     const newsSum = state.newsSummary ?? store.getNewsSentimentSummary(48);
-    state.efficiency = evaluateMarketEfficiency({
+    // FIX: Use 4h breakingShock (not 48h recap news!) so old post-mortem articles don't lock the bot for 2 days
+    const breakingShock = Boolean(newsSum.breakingShock);
+    const eff = evaluateMarketEfficiency({
       candles1m: recent,
       taoPrice: state.bid > 0 ? state.bid : state.taoPrice,
       tao1mPct: state.last1mReturnPct,
@@ -1000,13 +1005,46 @@ export function startCollector(
       buyPct: state.readiness?.buyPct ?? 0,
       sellPct: state.readiness?.sellPct ?? 0,
       feeRtPct: state.paper.feeRtPct,
-      newsShockRisk: Boolean(newsSum.shockRisk),
+      newsShockRisk: breakingShock,
       obIfvgBots: state.obIfvgBots,
       cooldownRemainingSec,
-      flushThresholdPct: state.paper.flushThresholdPct,
+      flushThresholdPct: Math.max(-1.0, Math.min(-0.5, state.paper.flushThresholdPct)),
       minRvolFlush: 2.0,
     });
-    return state.efficiency;
+    state.efficiency = eff;
+
+    // Also run the 6-strategy multi-timeframe radar (1m + 15m + cross-asset + OB/IFVG)
+    const nowMinBucket = Math.floor(Date.now() / 60_000) * 60_000;
+    const closed1mList = recent.filter(b => b.open_time < nowMinBucket);
+    const targetClosed = closedBar ?? closed1mList[closed1mList.length - 1] ?? null;
+    if (targetClosed && closed1mList.length >= 10) {
+      const now15 = Math.floor(Date.now() / 900_000) * 900_000;
+      let bars15m = store.getCandles('TAOUSDT', '15m', 60).filter(b => b.open_time < now15);
+      if (bars15m.length < 22) {
+        bars15m = aggregateCandles(store.getCandles('TAOUSDT', '1m', 900), 15).filter(b => b.open_time < now15);
+      }
+      state.strategyRadar = scanMultiStrategies({
+        closed1mBar: targetClosed,
+        candles1m: closed1mList,
+        candles15m: bars15m,
+        taoPrice: state.bid > 0 ? state.bid : state.taoPrice,
+        btc1mPct: state.btc1mReturnPct,
+        spreadPct: state.spreadPct,
+        normOfi: state.normOfi,
+        takerBuyPct1m: state.takerBuyPct1m,
+        buyPct: state.readiness?.buyPct ?? 0,
+        sellPct: state.readiness?.sellPct ?? 0,
+        bbwPct: eff.bbwPct,
+        isCondensed: eff.isCondensed,
+        htfTrend: eff.htfTrend,
+        breakingShock,
+        obIfvgBots: state.obIfvgBots,
+        obConfluence: eff.obConfluence,
+        flushThresholdPct: Math.max(-1.0, Math.min(-0.5, state.paper.flushThresholdPct)),
+        minRvolFlush: 2.0,
+      });
+    }
+    return eff;
   }
 
   function refreshReadiness() {
@@ -1114,15 +1152,25 @@ export function startCollector(
       return;
     }
 
-    // --- EFFICIENT Mode (Strategy J — 365d verified: 71.4% WR, PF 1.49, 1.06% DD) ---
+    // --- EFFICIENT Mode (Multi-Strategy 6-Signal Engine + Profit-Lock Ratchet) ---
     if (state.paper.mode === 'EFFICIENT') {
       const eff = refreshEfficiency(closedBar);
-      if (!eff.canBuy || !eff.trigger) {
-        state.paper.lastDecision = eff.summary;
+      const cdMs = (lastPaperExitWasLoss ? 10 : 5) * 60_000;
+      const cdLeft = lastPaperExitTs > 0 ? Math.max(0, (lastPaperExitTs + cdMs - Date.now()) / 1000) : 0;
+      if (cdLeft > 0) {
+        state.paper.lastDecision = `COOLDOWN (${Math.ceil(cdLeft)}s) — avoiding overtrading after last exit`;
+        return;
+      }
+      const sig = state.strategyRadar?.best;
+      if (!sig) {
+        const d = state.strategyRadar?.diagnostics;
+        state.paper.lastDecision = d
+          ? `SCANNING 6 strategies — 1m ${d.tao1mPct >= 0 ? '+' : ''}${d.tao1mPct}% (RVOL ${d.rvol1m}×) · 15m RSI ${d.rsi15mCur} · BB2.5 $${d.bb15mLower} · ${eff.htfTrend}`
+          : eff.summary;
         return;
       }
       const rawPrice = state.ask > 0 ? state.ask : closedBar.close;
-      const pct = Math.min(state.paper.tradeSizePct / 100, eff.sizePct);
+      const pct = Math.min(Math.max(0.10, state.paper.tradeSizePct / 100), sig.sizePct);
       const targetNotional = Math.max(5, Math.min(state.paper.equityUsdt, state.paper.equityUsdt * pct));
       let entryPrice = rawPrice;
       if (lastAsks.length > 0 && rawPrice > 0) {
@@ -1138,7 +1186,7 @@ export function startCollector(
         return;
       }
       store.openPaperTrade({
-        trigger_type: eff.trigger,
+        trigger_type: sig.label,
         signal_ts: Date.now(),
         entry_ts: Date.now(),
         entry_price: entryPrice,
@@ -1146,11 +1194,11 @@ export function startCollector(
         notional_usdt: actualNotional,
         fee_rt_pct: state.paper.feeRtPct,
         hold_target_min: state.paper.holdMinutes,
-        notes: `bbw=${eff.bbwPct.toFixed(2)}%, rvol=${eff.rvol20m.toFixed(2)}x, htf=${eff.htfTrend}, ob=${eff.obConfluence ? 'YES' : 'NO'}, lock=${state.paper.lockArmNetPct}%->${state.paper.lockFloorNetPct}%`,
+        notes: `${sig.id} (${sig.winHint}) · ${sig.reason} · lock=${state.paper.lockArmNetPct}%->${state.paper.lockFloorNetPct}%`,
       });
       state.paper.peakGrossPct = 0;
       state.paper.profitLockArmed = false;
-      state.paper.lastDecision = `EFFICIENT BUY ${qty.toFixed(4)} TAO ($${actualNotional.toFixed(2)}) @ $${entryPrice.toFixed(2)} [${eff.trigger}] — Profit-Lock armed @ +${state.paper.lockArmNetPct}% net`;
+      state.paper.lastDecision = `BUY ${qty.toFixed(4)} TAO ($${actualNotional.toFixed(2)}) @ $${entryPrice.toFixed(2)} [${sig.label}] — ${sig.reason}`;
       recomputePaperSummary();
       onUpdate();
       return;

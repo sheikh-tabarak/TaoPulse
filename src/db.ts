@@ -495,11 +495,12 @@ export function createDatabase(dbPath = path.resolve('data/tao.db')) {
     },
     getNewsSentimentSummary(hoursBack = 48) {
       const cutoff = Date.now() - hoursBack * 3600_000;
+      const breakingCutoff = Date.now() - 4 * 3600_000; // Breaking exploit/halt window = 4h (not 48h recap lockout!)
       const rows = db.prepare(
-        "SELECT sentiment_score, relevance, title FROM news_articles WHERE published_ts >= ? ORDER BY published_ts DESC LIMIT 50"
-      ).all(cutoff) as Array<{ sentiment_score: number; relevance: string; title: string }>;
-      if (!rows.length) return { count: 0, taoCount: 0, avgScore: 0, bull: 0, bear: 0, shockRisk: false, latestTaoTitle: '' };
-      let sum = 0, wSum = 0, bull = 0, bear = 0, taoCount = 0, shockRisk = false, latestTaoTitle = '';
+        "SELECT sentiment_score, relevance, title, published_ts FROM news_articles WHERE published_ts >= ? ORDER BY published_ts DESC LIMIT 50"
+      ).all(cutoff) as Array<{ sentiment_score: number; relevance: string; title: string; published_ts: number }>;
+      if (!rows.length) return { count: 0, taoCount: 0, avgScore: 0, bull: 0, bear: 0, shockRisk: false, breakingShock: false, latestTaoTitle: '' };
+      let sum = 0, wSum = 0, bull = 0, bear = 0, taoCount = 0, shockRisk = false, breakingShock = false, latestTaoTitle = '';
       for (const r of rows) {
         const w = r.relevance === 'TAO' ? 2.5 : (r.relevance === 'AI' ? 1.2 : 0.8);
         sum += r.sentiment_score * w;
@@ -509,7 +510,10 @@ export function createDatabase(dbPath = path.resolve('data/tao.db')) {
         if (r.relevance === 'TAO') {
           taoCount++;
           if (!latestTaoTitle) latestTaoTitle = r.title;
-          if (r.sentiment_score <= -2) shockRisk = true;
+          if (r.sentiment_score <= -2) {
+            shockRisk = true;
+            if (r.published_ts >= breakingCutoff) breakingShock = true;
+          }
         }
       }
       return {
@@ -519,6 +523,7 @@ export function createDatabase(dbPath = path.resolve('data/tao.db')) {
         bull,
         bear,
         shockRisk,
+        breakingShock,
         latestTaoTitle,
       };
     },
